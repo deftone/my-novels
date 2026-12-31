@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import { legeBuchAn, loescheBuch } from './buecher'
 import { AppDatenbank } from './db'
-import { aendereText, ladeEintraege, legeEintragAn, setzeErledigt } from './eintraege'
+import { aendereText, ladeEintraege, legeEintragAn, loescheEintrag, setzeErledigt, verschiebeEintrag } from './eintraege'
 import { bereiteVor, speichereNeuenSchluessel, type Vorbereitung } from './schluessel'
 
 let vorbereitet: Vorbereitung
@@ -42,5 +42,25 @@ it('löscht die Einträge zusammen mit dem Buch', async () => {
   const buchId = await legeBuchAn('Drache', datenbank)
   await legeEintragAn(buchId, 'gliederung', datenbank)
   await loescheBuch(buchId, datenbank)
+  expect(await datenbank.inhalte.count()).toBe(0)
+})
+
+it('verschiebt und löscht nur den gewählten Eintrag, auch wenn gerade geschrieben wird', async () => {
+  const ids: string[] = []
+  for (const text of ['a', 'b', 'c']) {
+    const id = await legeEintragAn('b1', 'gliederung', datenbank)
+    await aendereText(id, text, datenbank)
+    ids.push(id)
+  }
+  await Promise.all([aendereText(ids[2]!, 'c neu', datenbank), verschiebeEintrag('b1', 'gliederung', ids[2]!, ids[0], datenbank)])
+  expect((await werte('b1')).map((e) => typeof e === 'string' ? e : e.text)).toEqual(['a', 'c neu', 'b'])
+  await loescheEintrag(ids[0]!, datenbank)
+  expect((await werte('b1')).map((e) => typeof e === 'string' ? e : e.text)).toEqual(['c neu', 'b'])
+})
+
+it('legt einen gelöschten Eintrag beim Speichern nicht wieder an', async () => {
+  const id = await legeEintragAn('b1', 'gliederung', datenbank)
+  await loescheEintrag(id, datenbank)
+  await expect(aendereText(id, 'zu spät', datenbank)).rejects.toThrow('gibt es nicht mehr')
   expect(await datenbank.inhalte.count()).toBe(0)
 })

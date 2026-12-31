@@ -15,15 +15,18 @@ interface Zug<T> {
 }
 
 interface Props<T> {
+  /** Bestimmt das Aussehen, das Verschieben ist überall gleich. */
+  klasse: string
+  klasseVon?: (eintrag: T) => string
   eintraege: T[]
   name: (eintrag: T) => string
   /** `nachId` ist der neue Vorgänger, undefined heißt ganz nach oben. */
   onVerschiebe: (id: string, nachId: string | undefined) => Promise<void>
-  children: (eintrag: T) => ReactNode
+  children: (eintrag: T, stelle: number) => ReactNode
 }
 
 /** Liste, deren Einträge sich an einem Griff verschieben lassen. Überall sonst scrollt der Finger wie gewohnt. */
-export function SortierbareListe<T extends { id: string }>({ eintraege, name, onVerschiebe, children }: Props<T>) {
+export function SortierbareListe<T extends { id: string }>({ klasse, klasseVon, eintraege, name, onVerschiebe, children }: Props<T>) {
   const ref = useRef<HTMLUListElement>(null)
   const [zug, setZug] = useState<Zug<T>>()
   /** Neue Reihenfolge, bis die Datenbank sie bestätigt. Sonst spränge der Eintrag kurz zurück. */
@@ -120,9 +123,9 @@ export function SortierbareListe<T extends { id: string }>({ eintraege, name, on
   return (
     <>
       {fehler && <p role="alert" className="fehler">{fehler}</p>}
-      <ul ref={ref} className={zug ? 'sortierbar zieht' : 'sortierbar'}>
+      <ul ref={ref} className={`sortierbar ${klasse}${zug ? ' zieht' : ''}`}>
         {liste.map((eintrag, i) => (
-          <li key={eintrag.id} className={i === zug?.von ? 'gezogen' : undefined} style={{ transform: verschiebung(i) }}>
+          <li key={eintrag.id} className={`${klasseVon?.(eintrag) ?? ''}${i === zug?.von ? ' gezogen' : ''}`} style={{ transform: verschiebung(i) }}>
             {liste.length > 1 && (
               <button
                 type="button" className="griff" aria-label={`${name(eintrag)} verschieben`}
@@ -130,7 +133,7 @@ export function SortierbareListe<T extends { id: string }>({ eintraege, name, on
                 onKeyDown={(e) => taste(e, i)} onContextMenu={(e) => e.preventDefault()}
               ><Symbol name="griff" /></button>
             )}
-            {children(eintrag)}
+            {children(eintrag, i)}
           </li>
         ))}
       </ul>

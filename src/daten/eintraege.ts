@@ -1,5 +1,5 @@
 import { db, type AppDatenbank } from './db'
-import { aendere, legeAb, lies, type Inhalt } from './tresor'
+import { aendere, entferneMitAllem, legeAb, lies, verschiebe, type Inhalt } from './tresor'
 
 /** Eine Stelle in der Gliederung. `erledigt` heißt: Diese Stelle ist geschrieben. */
 export interface Eintrag {
@@ -23,3 +23,9 @@ export const aendereText = (id: string, text: string, datenbank: AppDatenbank = 
 
 export const setzeErledigt = (id: string, erledigt: boolean, datenbank: AppDatenbank = db): Promise<void> =>
   aendere<Eintrag>(id, (e) => ({ ...e, erledigt }), datenbank)
+
+/** Setzt einen Eintrag hinter einen anderen, ohne `nachId` ganz nach oben. */
+export const verschiebeEintrag = (buchId: string, bereich: Bereich, id: string, nachId: string | undefined, datenbank: AppDatenbank = db): Promise<void> =>
+  verschiebe(liste(buchId, bereich), id, nachId, datenbank)
+
+export const loescheEintrag = (id: string, datenbank: AppDatenbank = db): Promise<void> => entferneMitAllem(id, datenbank)

@@ -41,7 +41,7 @@ function Buecherliste() {
   return (
     <>
       {buecher.length === 0 && <p className="leise">Noch keine Bücher. Womit fängst du an?</p>}
-      <SortierbareListe eintraege={buecher} name={(b) => b.lesbar ? b.wert.titel : 'Unlesbares Buch'} onVerschiebe={verschiebeBuch}>
+      <SortierbareListe klasse="buecher" eintraege={buecher} name={(b) => b.lesbar ? b.wert.titel : 'Unlesbares Buch'} onVerschiebe={verschiebeBuch}>
         {(b) => (
           <>
             {b.lesbar ? (
