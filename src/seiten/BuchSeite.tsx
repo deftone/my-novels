@@ -1,0 +1,50 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect } from 'react'
+import { Link, Navigate, NavLink, useParams } from 'react-router'
+import { ladeBuch } from '../daten/buecher'
+import { Symbol } from '../komponenten/Symbol'
+import { useSchluesselstand } from '../komponenten/useSchluesselstand'
+
+/** Die Buchstaben sind vorläufig, der volle Name steht als Überschrift auf der Seite. */
+const TABS = [
+  { pfad: 'zeitstrahl', buchstabe: 'T', name: 'Zeitstrahl' },
+  { pfad: 'charaktere', buchstabe: 'C', name: 'Charaktere' },
+  { pfad: 'ideen', buchstabe: 'I', name: 'Ideen' },
+  { pfad: 'karten', buchstabe: 'K', name: 'Karten' },
+]
+
+export function BuchSeite() {
+  const { buchId = '', tab } = useParams()
+  const stand = useSchluesselstand()
+  // null: gibt es nicht. undefined: Die Datenbank hat noch nicht geantwortet.
+  const buch = useLiveQuery(async () => (await ladeBuch(buchId)) ?? null, [buchId])
+  const gewaehlt = TABS.find((t) => t.pfad === tab)
+
+  // Mit Klammern: scrollTo gibt in neuen Browsern etwas zurück, das React sonst zum Aufräumen aufruft.
+  useEffect(() => { window.scrollTo(0, 0) }, [buchId, tab])
+
+  if (!gewaehlt) return <Navigate to={`/buch/${buchId}/${TABS[0]!.pfad}`} replace />
+  const offen = stand === 'offen' && buch?.lesbar
+  return (
+    <>
+      <header className="kopf mitZurueck">
+        <Link to="/" className="symbolknopf" aria-label="Zurück zu den Büchern"><Symbol name="zurueck" /></Link>
+        <h1 className="buchtitel">{offen ? buch.wert.titel : ''}</h1>
+      </header>
+      {stand === 'offen' && buch === null && <p>Dieses Buch gibt es nicht mehr. Vielleicht wurde es auf einem anderen Gerät gelöscht.</p>}
+      {stand === 'offen' && buch && !buch.lesbar && <p className="fehler">{buch.grund}</p>}
+      {offen && (
+        <>
+          <h2 className="ersteUeberschrift">{gewaehlt.name}</h2>
+          <p className="leise">Hier ist noch nichts. Das kommt in einem der nächsten Schritte.</p>
+          <nav className="leiste" aria-label="Bereiche des Buches">
+            {TABS.map((t) => (
+              // replace: „Zurück“ führt immer zur Bücherliste, nicht durch alle besuchten Tabs.
+              <NavLink key={t.pfad} to={`/buch/${buchId}/${t.pfad}`} replace aria-label={t.name}>{t.buchstabe}</NavLink>
+            ))}
+          </nav>
+        </>
+      )}
+    </>
+  )
+}

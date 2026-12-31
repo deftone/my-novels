@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
-import { benenneBuchUm, hatTitelbild, ladeBuecher, legeBuchAn, loescheBuch, setzeTitelbild, verschiebeBuch } from './buecher'
+import { benenneBuchUm, hatTitelbild, ladeBuch, ladeBuecher, legeBuchAn, loescheBuch, setzeTitelbild, verschiebeBuch } from './buecher'
 import { AppDatenbank } from './db'
 import { legeAb } from './tresor'
 import { bereiteVor, speichereNeuenSchluessel, type Vorbereitung } from './schluessel'
@@ -89,4 +89,12 @@ it('löscht ein Buch mit allem darin und sonst nichts', async () => {
   expect(await hatTitelbild(b, datenbank)).toBe(true)
   const uebrig = [...await datenbank.inhalte.toArray(), ...await datenbank.bilder.toArray()]
   expect(uebrig.map((s) => s.gehoertZu).sort()).toEqual(['buecher', `${b}/charaktere/x`, `${b}/ideen`, `${b}/titelbild`].sort())
+})
+
+it('lädt ein einzelnes Buch, solange es das gibt', async () => {
+  const id = await legeBuchAn('Drache', datenbank)
+  await legeBuchAn('Pony', datenbank)
+  expect(await ladeBuch(id, datenbank)).toMatchObject({ id, wert: { titel: 'Drache' } })
+  await loescheBuch(id, datenbank)
+  expect(await ladeBuch(id, datenbank)).toBeUndefined()
 })

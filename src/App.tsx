@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router'
 import { AnmeldeDialog } from './komponenten/AnmeldeDialog'
 import { DatenbankHinweis } from './komponenten/DatenbankHinweis'
 import { UpdateHinweis } from './komponenten/UpdateHinweis'
+import { BuchSeite } from './seiten/BuchSeite'
 import { EinstellungenSeite } from './seiten/EinstellungenSeite'
 import { StartSeite } from './seiten/StartSeite'
 
@@ -13,6 +14,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<StartSeite />} />
           <Route path="/einstellungen" element={<EinstellungenSeite />} />
+          <Route path="/buch/:buchId/:tab?" element={<BuchSeite />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

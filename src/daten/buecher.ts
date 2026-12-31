@@ -10,6 +10,11 @@ const LISTE = 'buecher'
 
 export const ladeBuecher = (datenbank: AppDatenbank = db): Promise<Inhalt<Buch>[]> => lies<Buch>(LISTE, datenbank)
 
+/** Ergibt undefined, wenn es das Buch nicht (mehr) gibt. */
+export async function ladeBuch(id: string, datenbank: AppDatenbank = db): Promise<Inhalt<Buch> | undefined> {
+  return (await ladeBuecher(datenbank)).find((b) => b.id === id)
+}
+
 /** Ergibt die ID des neuen Buches. */
 export async function legeBuchAn(titel: string, datenbank: AppDatenbank = db): Promise<string> {
   return legeAb(LISTE, { titel: pruefeTitel(titel) } satisfies Buch, datenbank)

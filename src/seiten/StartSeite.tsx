@@ -44,13 +44,15 @@ function Buecherliste() {
       <SortierbareListe eintraege={buecher} name={(b) => b.lesbar ? b.wert.titel : 'Unlesbares Buch'} onVerschiebe={verschiebeBuch}>
         {(b) => (
           <>
-            <BuchBild buchId={b.id} />
             {b.lesbar ? (
               <>
-                <span className="titel">{b.wert.titel}</span>
+                <Link to={`/buch/${b.id}/zeitstrahl`} className="oeffnen" draggable={false}>
+                  <BuchBild buchId={b.id} />
+                  <span className="titel">{b.wert.titel}</span>
+                </Link>
                 <button type="button" className="symbolknopf" aria-label={`${b.wert.titel} ändern`} onClick={() => void oeffne({ ...b.wert, id: b.id })}><Symbol name="stift" /></button>
               </>
-            ) : <span className="fehler">{b.grund}</span>}
+            ) : <><BuchBild buchId={b.id} /><span className="fehler">{b.grund}</span></>}
           </>
         )}
       </SortierbareListe>
