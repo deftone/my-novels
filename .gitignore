@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+*.local
+*.log
+
+# Zugang zu Dexie Cloud: geheim, darf nie ins Repository
+dexie-cloud.key

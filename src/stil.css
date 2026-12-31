@@ -1,0 +1,16 @@
+/* Farben sind vorläufig, das Aussehen ist noch offen. */
+:root {
+  color-scheme: light dark;
+  --grund: light-dark(#f6f6f9, #15161c);
+  --text: light-dark(#20212b, #ececf2);
+  --leise: light-dark(#5b5d6e, #a9abbb);
+  font: 1.0625rem/1.5 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--grund); color: var(--text); }
+#root { min-height: 100dvh; max-width: 40rem; margin: 0 auto; }
+/* Abstand zu Statusleiste und Rundungen, wenn die App vom Home-Bildschirm startet. */
+main { padding: calc(1rem + env(safe-area-inset-top)) calc(1.25rem + env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) calc(1.25rem + env(safe-area-inset-left)); }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: .5rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.leise { color: var(--leise); }
