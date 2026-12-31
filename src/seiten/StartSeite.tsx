@@ -1,3 +1,4 @@
+import { KontoBereich } from '../komponenten/KontoBereich'
 import { Testliste } from '../komponenten/Testliste'
 
 export function StartSeite() {
@@ -6,6 +7,7 @@ export function StartSeite() {
       <h1>MyNovels</h1>
       <p className="leise">Hier entstehen bald deine Bücher.</p>
       <Testliste />
+      <KontoBereich />
     </>
   )
 }

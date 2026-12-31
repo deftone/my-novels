@@ -9,3 +9,6 @@ dist/
 
 # Zugang zu Dexie Cloud: geheim, darf nie ins Repository
 dexie-cloud.key
+*.key
+# Nur die Adresse der Datenbank, gehört aber zur Umgebung und nicht zum Quellcode
+dexie-cloud.json

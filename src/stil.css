@@ -40,3 +40,14 @@ input { font: inherit; flex: 1 1 12rem; min-width: 0; min-height: 3rem; padding:
 .testliste { list-style: none; margin: 0; padding: 0; }
 .testliste li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--linie); }
 .testliste span { min-width: 0; overflow-wrap: anywhere; }
+
+.umbruch { overflow-wrap: anywhere; }
+.fehler { color: light-dark(#a3301f, #f0a598); }
+.gefahr { background: light-dark(#a3301f, #f0a598); color: light-dark(#ffffff, #3b0f08); }
+.feld { display: block; margin-bottom: 1rem; }
+.feld input { display: block; width: 100%; margin-top: .25rem; }
+.knopfzeile { display: flex; flex-wrap: wrap; gap: .5rem; }
+.knopfzeile > * { flex: 1 1 auto; }
+dialog { width: min(24rem, calc(100vw - 2rem)); padding: 1.25rem; color: var(--text); background: var(--flaeche); border: 1px solid var(--linie); border-radius: .75rem; }
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+dialog h2 { margin-top: 0; }
