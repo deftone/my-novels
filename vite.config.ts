@@ -27,7 +27,7 @@ export default defineConfig({
         ],
       },
       // Diese Dateien liegen auf dem Gerät bereit, damit die App auch im Flugmodus startet.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
     }),
   ],
   test: { include: ['src/**/*.test.{ts,tsx}'] },

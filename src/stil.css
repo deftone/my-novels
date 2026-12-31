@@ -1,3 +1,6 @@
+/* Handschrift für Überschriften, liegt in der App. Lizenz: public/schrift/LICENSE.txt */
+@font-face { font-family: 'Caveat'; src: url('/schrift/caveat.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+
 /* Farben nach der Charaktervorlage: cremefarbenes Papier, schwarze Tinte, beige Klebestreifen. */
 :root {
   color-scheme: light dark;
@@ -7,6 +10,7 @@
   --leise: light-dark(#665e55, #b9afa2);
   --linie: light-dark(#d8cfc2, #4a433b);
   --klebestreifen: light-dark(#e9dac8, #574a3c);
+  --handschrift: 'Caveat', cursive;
   --herz: light-dark(#a3243b, #e0808f);
   --akzent: var(--text);
   --auf-akzent: var(--grund);
@@ -17,7 +21,7 @@ body { margin: 0; background: var(--grund); color: var(--text); }
 #root { min-height: 100dvh; max-width: 40rem; margin: 0 auto; }
 /* Abstand zu Statusleiste und Rundungen, wenn die App vom Home-Bildschirm startet. */
 main { padding: calc(1rem + env(safe-area-inset-top)) calc(1.25rem + env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) calc(1.25rem + env(safe-area-inset-left)); }
-h1 { font-size: 1.9rem; line-height: 1.2; margin: 0; }
+h1 { font: 700 2.5rem/1.05 var(--handschrift); margin: 0; }
 p { margin: 0 0 1rem; }
 .leise { color: var(--leise); }
 
@@ -28,7 +32,7 @@ button { font: inherit; font-weight: 600; min-height: 3rem; padding: 0 1rem; bor
 .hinweis { position: fixed; inset: auto 0 calc(.75rem + env(safe-area-inset-bottom)); max-width: 38rem; margin: 0 auto; width: calc(100% - 1.5rem); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; padding: .75rem 1rem; background: var(--flaeche); border: 1px solid var(--linie); border-radius: .75rem; }
 .hinweis span { flex: 1 1 100%; }
 
-h2 { font-size: 1.25rem; line-height: 1.3; margin: 2rem 0 .5rem; }
+h2 { font: 700 1.65rem/1.2 var(--handschrift); margin: 2rem 0 .5rem; }
 button:disabled { opacity: .4; cursor: default; }
 /* Mindestens 16 Pixel Schrift, sonst zoomt iOS beim Antippen hinein. */
 input { font: inherit; flex: 1 1 12rem; min-width: 0; min-height: 3rem; padding: .6rem .75rem; color: var(--text); background: var(--flaeche); border: 1px solid var(--linie); border-radius: .6rem; }
@@ -58,7 +62,8 @@ dialog h2 { margin-top: 0; }
 .symbol { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .knopf { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 1rem; border-radius: .6rem; background: var(--akzent); color: var(--auf-akzent); font-weight: 600; text-decoration: none; }
 /* Überschriften wie ein Stück Klebestreifen. */
-h2 { width: fit-content; padding: .1rem .8rem; background: var(--klebestreifen); }
+h2 { padding: .1rem 1.1rem .15rem; }
+h2, .untertitel, .tesa { width: fit-content; background: var(--klebestreifen); transform: rotate(-1.2deg); clip-path: polygon(1.5% 0, 99% 3%, 100% 18%, 98.5% 34%, 100% 50%, 98.6% 67%, 100% 84%, 99% 100%, 1% 97%, 0 82%, 1.4% 66%, 0 50%, 1.5% 33%, 0 17%); }
 
 .sortierbar { position: relative; }
 .bildliste { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
@@ -95,7 +100,7 @@ img.bild { object-fit: cover; border: 1.5px solid var(--text); background: var(-
 /* Bild und Titel zusammen öffnen das Buch. */
 .oeffnen { flex: 1; min-width: 0; display: flex; align-items: center; gap: .75rem; color: inherit; text-decoration: none; border-radius: .5rem; -webkit-touch-callout: none; }
 a.oeffnen:active { opacity: .6; }
-.buchtitel { min-width: 0; font-size: 1.5rem; overflow-wrap: anywhere; }
+.buchtitel { min-width: 0; font-size: 2.1rem; overflow-wrap: anywhere; }
 .ersteUeberschrift { margin-top: 0; }
 
 /* Tab-Leiste, nur im geöffneten Buch. */
@@ -134,18 +139,45 @@ main:has(.leiste) .fuss { bottom: calc(3.9rem + env(safe-area-inset-bottom)); pa
 /* Ideen haben keinen Haken, bei nur einer Idee fehlt auch der Griff. */
 .eintraege .schreibfeld:first-child { padding-left: .9rem; }
 
-/* Charakterseite, vorerst schlicht. Das Aussehen der Vorlage kommt in Schritt 4.4. */
+/* Charakterseite nach der Vorlage. */
 .portraitbereich { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
-.bild.portrait { width: 9rem; height: 11rem; }
-img.bild.portrait { border-radius: .35rem; }
-.abschnitt { margin-top: 1.25rem; padding: 1rem; background: var(--flaeche); border: 1.5px solid var(--text); border-radius: 1rem; }
-.abschnitt h2 { margin-top: 0; }
+.bild.portrait { display: block; width: 8.5rem; height: 10rem; }
+img.bild.portrait { border-radius: .1rem; }
+/* Ungleiche Ecken wirken wie von Hand gezogen. */
+.abschnitt { position: relative; margin-top: 2.25rem; padding: 1.6rem 1rem 1rem; border: 1.75px solid var(--text); border-radius: 1.5rem 1.1rem 1.6rem 1rem / 1.1rem 1.6rem 1rem 1.5rem; }
+.abschnitt-kopf { padding-top: 1rem; border-style: dashed; }
+/* Überdeckt den Rand des Kastens, deshalb derselbe Hintergrund wie die Seite. */
+.aufkleber { position: absolute; top: -1.2rem; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .3rem; padding: 0 .4rem; background: var(--grund); }
+.aufkleber h2 { margin: 0; white-space: nowrap; }
+.verzierung { flex: none; width: 1.9rem; height: 1.9rem; fill: var(--grund); stroke: var(--text); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.verzierung.klein { width: 1.2rem; height: 1.2rem; align-self: flex-end; margin-left: -.4rem; }
+.rand { position: absolute; }
+.abschnitt-kopf .rand { left: -.95rem; bottom: 1.2rem; }
+.abschnitt-faehigkeiten .rand { left: -1.5rem; bottom: -.4rem; width: 3rem; height: 3rem; }
+.abschnitt-geist .rand { right: -.95rem; top: 45%; }
+.abschnitt-sozial .rand { right: -.7rem; top: -1rem; width: 2.4rem; height: 2.4rem; }
+.abschnitt-glauben .rand { left: -.9rem; bottom: -.8rem; width: 2.6rem; height: 2.6rem; }
+.untertitel { margin: -.5rem 0 1.5rem; padding: .15rem 1rem .2rem; font: 600 clamp(.95rem, 4.8vw, 1.3rem)/1.25 var(--handschrift); }
+/* Der Titel bleibt auch auf dem iPhone in einer Zeile. */
+.kopf h1:has(+ .verzierung) { font-size: clamp(1.6rem, 8.2vw, 2.5rem); white-space: nowrap; }
+@media (max-width: 480px) { .kopf .verzierung.klein { display: none; } .kopf .verzierung { width: 1.5rem; height: 1.5rem; } }
+
+.polaroid { position: relative; flex: none; width: fit-content; margin: .9rem .6rem .4rem .3rem; padding: .7rem .7rem .3rem; background: light-dark(#fffefb, #332d27); border: 1.75px solid var(--text); border-radius: .2rem; box-shadow: .25rem .3rem 0 var(--klebestreifen); transform: rotate(-2.5deg); }
+.unterschrift { display: block; text-align: center; font: 600 1.35rem/1.5 var(--handschrift); }
+.tesa { position: absolute; z-index: 1; top: -.9rem; left: -.9rem; display: grid; place-items: center; width: 4rem; height: 1.8rem; transform: rotate(-8deg); }
+.tesa .verzierung { width: 1.3rem; height: 1.3rem; fill: none; }
+.polaroidstern { position: absolute; right: -.8rem; bottom: .3rem; width: 2rem; height: 2rem; fill: var(--text); }
 .textfeld + .textfeld, .textfeld + .gruppe-text { margin-top: .75rem; }
 .textfeld .beschriftung { font-weight: 600; }
-.textfeld .wachsend { border-bottom: 1.5px solid var(--linie); }
+.textfeld .wachsend { border-bottom: 2px dotted var(--leise); }
 .textfeld .wachsend:focus-within { border-color: var(--text); }
 .textfeld .wachsend::after, .textfeld .wachsend textarea { padding: .4rem 0; }
-.gross .wachsend { min-height: 10rem; }
+/* Linien wie auf einem Schreibblock, im Abstand der Textzeilen. */
+.gross .wachsend { min-height: 11.2rem; border: 0; background: repeating-linear-gradient(transparent 0 calc(1.5rem - 1px), var(--linie) calc(1.5rem - 1px) 1.5rem) 0 .4rem; }
+/* Beschriftung und Text nebeneinander. */
+.abschnitt-kopf .textfeld, .abschnitt-kopf .angabe { display: flex; align-items: flex-start; gap: .6rem; }
+.abschnitt-kopf .textfeld .beschriftung { padding: .4rem 0; }
+.abschnitt-kopf .angabe .freitext { flex: 1; min-width: 0; }
 .gruppe + .gruppe { margin-top: 1rem; }
 .gruppe-auswahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 100%), 1fr)); column-gap: 1rem; }
 .ankreuzen { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; }
@@ -180,12 +212,37 @@ img.bild.portrait { border-radius: .35rem; }
 /* Übersicht eines Charakters, nur zum Lesen. */
 .rechts { margin-left: auto; margin-right: -.75rem; }
 .vorstellung { display: flex; align-items: center; gap: 1rem; }
-.charaktername { flex: 1; min-width: 0; margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.charaktername { flex: 1; min-width: 0; margin: 0; font: 700 2.3rem/1.05 var(--handschrift); overflow-wrap: anywhere; }
 .angabe + .angabe { margin-top: .6rem; }
-.angabe .beschriftung { font-size: .9rem; color: var(--leise); }
+.angabe .beschriftung { font-weight: 600; }
 .freitext { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .merkmale { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
 .merkmale li { max-width: 100%; padding: .25rem .8rem; border: 1.5px solid var(--text); border-radius: 1.5rem; overflow-wrap: anywhere; }
 .bewertung:has(.fest) { min-height: 2.25rem; }
 .regler.fest { grid-template-columns: 1fr 1fr; }
 .regler.fest .herz { cursor: default; touch-action: auto; }
+
+/* iPad: mehrere Spalten wie auf der Vorlage. */
+@media (min-width: 700px) {
+  #root:has(.charakterblatt) { max-width: 66rem; }
+  .bearbeiten { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; column-gap: 1.75rem; align-items: start;
+    grid-template-areas: 'foto foto kopf kopf kopf kopf' 'koerper koerper koerper geist geist geist' 'faehig faehig faehig geist geist geist' 'sozial sozial sozial sozial sozial sozial' 'glauben glauben prio prio notiz notiz'; }
+  .bearbeiten > .portraitbereich { grid-area: foto; flex-direction: column; align-items: center; }
+  .bearbeiten .bildknoepfe { width: 100%; flex: none; }
+  .bearbeiten > .abschnitt { align-self: stretch; }
+  .bearbeiten > .abschnitt-kopf { grid-area: kopf; margin-top: .9rem; }
+  .bearbeiten > .abschnitt-koerper { grid-area: koerper; }
+  .bearbeiten > .abschnitt-faehigkeiten { grid-area: faehig; }
+  .bearbeiten > .abschnitt-geist { grid-area: geist; }
+  .bearbeiten > .abschnitt-sozial { grid-area: sozial; }
+  .bearbeiten > .abschnitt-glauben { grid-area: glauben; }
+  .bearbeiten > .abschnitt-prioritaeten { grid-area: prio; }
+  .bearbeiten > .abschnitt-notizen { grid-area: notiz; }
+  .bearbeiten .gross .wachsend { min-height: 37.5rem; }
+  .bearbeiten > .abschnitt-sozial .gruppe:not(.gruppe-auswahl) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2.5rem; }
+  /* In der Übersicht fehlen Abschnitte, deshalb fließen sie einfach in zwei Spalten. */
+  .ansicht { columns: 2; column-gap: 1.75rem; }
+  .ansicht .abschnitt { display: inline-block; width: 100%; }
+  .ansicht .abschnitt-notizen { display: block; column-span: all; }
+}
+.bildknoepfe .knopf { justify-content: center; text-align: center; }

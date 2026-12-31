@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ChangeEvent } from 'react'
 import { entfernePortrait, hatPortrait, ladePortrait, setzePortrait } from '../daten/charaktere'
 import { verkleinereBild } from '../daten/foto'
+import { Polaroid } from './Abschnitt'
 import { GespeichertesBild } from './Bild'
 import { Dialog } from './Dialog'
 import { useVersuch } from './useVersuch'
@@ -25,7 +26,7 @@ export function Portrait({ buchId, id }: { buchId: string; id: string }) {
 
   return (
     <div className="portraitbereich">
-      <GespeichertesBild id={id} form="portrait" lade={(i) => ladePortrait(buchId, i)} />
+      <Polaroid><GespeichertesBild id={id} form="portrait" lade={(i) => ladePortrait(buchId, i)} /></Polaroid>
       <div className="bildknoepfe">
         <label className="knopf zweit">
           {laeuft ? 'Einen Moment …' : vorhanden ? 'Anderes Foto' : 'Foto auswählen'}

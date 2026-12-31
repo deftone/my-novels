@@ -1,5 +1,6 @@
 import { ABSCHNITTE, gruppen, istAusgefuellt, type Feld } from '../daten/charakterfelder'
 import type { Feldwert } from '../daten/charaktere'
+import { Abschnitt } from './Abschnitt'
 import { Herz } from './Herzregler'
 
 type Werte = Record<string, Feldwert>
@@ -12,10 +13,9 @@ export function CharakterAngaben({ werte }: { werte: Werte }) {
   return (
     <>
       {abschnitte.map((a) => (
-        <section key={a.kennung} className={`abschnitt abschnitt-${a.kennung}`}>
-          {a.kennung !== 'kopf' && <h2>{a.name}</h2>}
+        <Abschnitt key={a.kennung} kennung={a.kennung} name={a.name}>
           {gruppen(a.felder).map((g) => <Gruppe key={g[0]!.kennung} felder={g} werte={werte} />)}
-        </section>
+        </Abschnitt>
       ))}
     </>
   )

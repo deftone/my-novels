@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { benenneCharakterUm, hatPortrait, ladeCharaktere, ladeFelder, ladePortrait, setzeFeld, type Feldwert } from '../daten/charaktere'
 import { ABSCHNITTE, gruppen, istAusgefuellt } from '../daten/charakterfelder'
+import { Abschnitt, Polaroid } from '../komponenten/Abschnitt'
 import { GespeichertesBild } from '../komponenten/Bild'
 import { OHNE_NAMEN } from '../komponenten/BildListe'
 import { CharakterAngaben } from '../komponenten/CharakterAngaben'
@@ -12,6 +13,7 @@ import { Schreibfeld } from '../komponenten/Schreibfeld'
 import { Symbol } from '../komponenten/Symbol'
 import { TabLeiste } from '../komponenten/TabLeiste'
 import { useSchluesselstand } from '../komponenten/useSchluesselstand'
+import { Verzierung } from '../komponenten/Verzierung'
 import { useZurAnsicht, VON_ANSICHT, Zurueck } from '../komponenten/Zurueck'
 
 interface Daten {
@@ -64,14 +66,16 @@ function Rahmen({ buchId, id, zurueck, stift, children }: { buchId: string; id: 
     <>
       <header className="kopf mitZurueck">
         {zurueck}
-        <h1 className="buchtitel">mein Charakter</h1>
+        <h1>mein Charakter</h1>
+        <Verzierung name="stern" />
+        <Verzierung name="funkeln" klasse="klein" />
         {offen && charakter?.lesbar && stift}
       </header>
       {offen && charakter === null && <p>Diesen Charakter gibt es nicht mehr. Vielleicht wurde er auf einem anderen Gerät gelöscht.</p>}
       {offen && charakter && !charakter.lesbar && <p className="fehler">{charakter.grund}</p>}
       {offen && charakter?.lesbar && felder && (
         <>
-          <p className="leise">Ein bisschen von allem, was sie ausmacht.</p>
+          <p className="untertitel">Ein bisschen von allem, was sie ausmacht.</p>
           {felder.unlesbar > 0 && <p className="fehler">Einige Angaben lassen sich nicht lesen ({felder.unlesbar}). Sie bleiben unverändert gespeichert.</p>}
           {children({ buchId, id, name: charakter.wert.name, werte: felder.werte })}
         </>
@@ -87,11 +91,11 @@ function Ansicht({ buchId, id, name, werte }: Daten) {
   return (
     <>
       <div className="vorstellung">
-        {foto && <GespeichertesBild id={id} form="portrait" lade={(i) => ladePortrait(buchId, i)} />}
+        {foto && <Polaroid><GespeichertesBild id={id} form="portrait" lade={(i) => ladePortrait(buchId, i)} /></Polaroid>}
         <p className={name ? 'charaktername' : 'charaktername leise'}>{name || OHNE_NAMEN}</p>
       </div>
       {leer && <p className="leise">Hier steht noch nichts. Mit dem Stift oben rechts füllst du die Seite aus.</p>}
-      <CharakterAngaben werte={werte} />
+      <div className="charakterblatt ansicht"><CharakterAngaben werte={werte} /></div>
     </>
   )
 }
@@ -99,23 +103,23 @@ function Ansicht({ buchId, id, name, werte }: Daten) {
 function Bearbeiten({ buchId, id, name, werte }: Daten) {
   const speichere = (kennung: string, wert: Feldwert) => setzeFeld(buchId, id, kennung, wert)
   return (
-    <>
+    <div className="charakterblatt bearbeiten">
       <Portrait buchId={buchId} id={id} />
       {ABSCHNITTE.map((a) => (
-        <section key={a.kennung} className={`abschnitt abschnitt-${a.kennung}`}>
-          {a.kennung === 'kopf' ? (
+        <Abschnitt key={a.kennung} kennung={a.kennung} name={a.name}>
+          {a.kennung === 'kopf' && (
             <div className="textfeld">
               <span className="beschriftung" aria-hidden="true">Name</span>
               <Schreibfeld name="Name" wert={name} onSpeichere={(neu) => benenneCharakterUm(id, neu)} />
             </div>
-          ) : <h2>{a.name}</h2>}
+          )}
           {gruppen(a.felder).map((g) => (
             <div key={g[0]!.kennung} className={`gruppe gruppe-${g[0]!.art}`}>
               {g.map((f) => <Charakterfeld key={f.kennung} feld={f} werte={werte} onSpeichere={speichere} />)}
             </div>
           ))}
-        </section>
+        </Abschnitt>
       ))}
-    </>
+    </div>
   )
 }
