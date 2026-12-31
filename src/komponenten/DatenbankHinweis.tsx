@@ -1,0 +1,44 @@
+import { useEffect, useState } from 'react'
+import { pruefeDatenbank } from '../daten/waechter'
+
+const ABSTAND_MS = 10_000
+
+/** Prüft regelmäßig, ob die Datenbank antwortet. Sonst blieben die Seiten ohne Erklärung leer. */
+export function DatenbankHinweis() {
+  const [grund, setGrund] = useState<string>()
+
+  useEffect(() => {
+    // Jede neue Runde macht ältere, noch wartende Antworten ungültig.
+    let runde = 0
+    let wecker: ReturnType<typeof setTimeout> | undefined
+    async function pruefe() {
+      const diese = ++runde
+      clearTimeout(wecker)
+      // Im Hintergrund hält iOS die App an. Das wäre ein falscher Alarm.
+      if (document.hidden) return
+      const ergebnis = await pruefeDatenbank()
+      if (diese !== runde || document.hidden) return
+      setGrund(ergebnis)
+      wecker = setTimeout(() => void pruefe(), ABSTAND_MS)
+    }
+    const beimWechsel = () => void pruefe()
+    beimWechsel()
+    document.addEventListener('visibilitychange', beimWechsel)
+    return () => {
+      runde++
+      clearTimeout(wecker)
+      document.removeEventListener('visibilitychange', beimWechsel)
+    }
+  }, [])
+
+  if (!grund) return null
+  return (
+    <section className="kasten" role="alert">
+      <h2>Die App kommt gerade nicht an deine Daten</h2>
+      <p>Deshalb können Seiten leer aussehen. Das heißt nicht, dass etwas gelöscht ist. Meistens hilft es, neu zu laden.</p>
+      <button type="button" onClick={() => location.reload()}>Neu laden</button>
+      <p>Hilft das nicht, schließe die App ganz und öffne sie neu. Lösche die App nicht vom Home-Bildschirm, sonst können deine Daten wirklich weg sein.</p>
+      <p className="klein">Ursache: {grund}</p>
+    </section>
+  )
+}
