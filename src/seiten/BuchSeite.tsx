@@ -7,7 +7,7 @@ import { Symbol, type SymbolName } from '../komponenten/Symbol'
 import { useSchluesselstand } from '../komponenten/useSchluesselstand'
 
 /** In der Leiste steht nur das Symbol, der Name als Überschrift auf der Seite. */
-const TABS: { pfad: string; symbol: SymbolName; name: string }[] = [
+const TABS: { pfad: 'gliederung' | 'charaktere' | 'ideen' | 'karten'; symbol: SymbolName; name: string }[] = [
   { pfad: 'gliederung', symbol: 'gliederung', name: 'Gliederung' },
   { pfad: 'charaktere', symbol: 'charakter', name: 'Charaktere' },
   { pfad: 'ideen', symbol: 'idee', name: 'Ideen' },
@@ -37,8 +37,9 @@ export function BuchSeite() {
       {offen && (
         <>
           <h2 className="ersteUeberschrift">{gewaehlt.name}</h2>
-          {gewaehlt.pfad === 'gliederung'
-            ? <EintragListe key={buchId} buchId={buchId} bereich="gliederung" />
+          {gewaehlt.pfad === 'gliederung' || gewaehlt.pfad === 'ideen'
+            // Der Schlüssel sorgt dafür, dass beim Wechsel nichts aus der anderen Liste stehen bleibt.
+            ? <EintragListe key={`${buchId}/${gewaehlt.pfad}`} buchId={buchId} bereich={gewaehlt.pfad} />
             : <p className="leise">Hier ist noch nichts. Das kommt in einem der nächsten Schritte.</p>}
           <nav className="leiste" aria-label="Bereiche des Buches">
             {TABS.map((t) => (

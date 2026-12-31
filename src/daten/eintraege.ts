@@ -1,13 +1,13 @@
 import { db, type AppDatenbank } from './db'
 import { aendere, entferneMitAllem, legeAb, lies, verschiebe, type Inhalt } from './tresor'
 
-/** Eine Stelle in der Gliederung. `erledigt` heißt: Diese Stelle ist geschrieben. */
+/** Eine Stelle in der Gliederung oder eine Idee. `erledigt` heißt: Diese Stelle ist geschrieben. Ideen nutzen es nicht. */
 export interface Eintrag {
   text: string
   erledigt: boolean
 }
 
-export type Bereich = 'gliederung'
+export type Bereich = 'gliederung' | 'ideen'
 
 const liste = (buchId: string, bereich: Bereich) => `${buchId}/${bereich}`
 

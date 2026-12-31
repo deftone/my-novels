@@ -126,3 +126,4 @@ main:has(.leiste) .fuss { bottom: calc(3.9rem + env(safe-area-inset-bottom)); pa
 .eintraege .symbolknopf { width: 2.75rem; color: var(--leise); }
 .eintraege .symbol { width: 1.35rem; height: 1.35rem; }
 .eintraege .gezogen { border-color: var(--text); }
+.punkt::before { content: ''; width: .55rem; height: .55rem; border-radius: 50%; background: var(--text); }

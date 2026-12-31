@@ -30,7 +30,7 @@ export function EintragListe({ buchId, bereich }: { buchId: string; bereich: Ber
   if (!eintraege) return null
   return (
     <>
-      {eintraege.length === 0 && <p className="leise">Noch keine Einträge. Was passiert zuerst?</p>}
+      {eintraege.length === 0 && <p className="leise">{bereich === 'ideen' ? 'Noch keine Ideen. Was fällt dir ein?' : 'Noch keine Einträge. Was passiert zuerst?'}</p>}
       <SortierbareListe
         klasse="eintraege" eintraege={eintraege}
         name={(e) => (e.lesbar && kurz(e.wert.text, 30)) || 'Leerer Eintrag'}
@@ -39,10 +39,10 @@ export function EintragListe({ buchId, bereich }: { buchId: string; bereich: Ber
       >
         {(e, i) => e.lesbar ? (
           <>
-            <label className="haken">
+            {bereich === 'ideen' ? <span className="haken punkt" aria-hidden="true" /> : <label className="haken">
               <input type="checkbox" aria-label={`Eintrag ${i + 1} ist geschrieben`} checked={e.wert.erledigt}
                 onChange={(k) => { const an = k.target.checked; void versuche(() => setzeErledigt(e.id, an)) }} />
-            </label>
+            </label>}
             <Schreibfeld name={`Text von Eintrag ${i + 1}`} wert={e.wert.text} autoFocus={e.id === neueId} onSpeichere={(text) => aendereText(e.id, text)} />
             <button type="button" className="symbolknopf" aria-label={`Eintrag ${i + 1} löschen`} disabled={laeuft} onClick={(k) => frageNach(k, e.id)}><Symbol name="papierkorb" /></button>
           </>

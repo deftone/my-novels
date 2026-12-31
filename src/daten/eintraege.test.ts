@@ -38,9 +38,17 @@ it('speichert sehr lange Texte und Zeilenumbrüche unverändert', async () => {
   expect(await werte('b1')).toEqual([{ text: lang, erledigt: false }])
 })
 
+it('hält Gliederung und Ideen getrennt', async () => {
+  const id = await legeEintragAn('b1', 'ideen', datenbank)
+  await aendereText(id, 'Drachen sind allergisch', datenbank)
+  expect(await werte('b1')).toEqual([])
+  expect(await ladeEintraege('b1', 'ideen', datenbank)).toMatchObject([{ wert: { text: 'Drachen sind allergisch' } }])
+})
+
 it('löscht die Einträge zusammen mit dem Buch', async () => {
   const buchId = await legeBuchAn('Drache', datenbank)
   await legeEintragAn(buchId, 'gliederung', datenbank)
+  await legeEintragAn(buchId, 'ideen', datenbank)
   await loescheBuch(buchId, datenbank)
   expect(await datenbank.inhalte.count()).toBe(0)
 })
