@@ -94,8 +94,26 @@ img.buchbild { object-fit: cover; border: 1.5px solid var(--text); border-radius
 
 /* Tab-Leiste, nur im geöffneten Buch. */
 .leiste { position: fixed; z-index: 1; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 9rem)); justify-content: center; gap: .25rem; padding: .4rem calc(.5rem + env(safe-area-inset-right)) calc(.4rem + env(safe-area-inset-bottom)) calc(.5rem + env(safe-area-inset-left)); background: var(--flaeche); border-top: 1.5px solid var(--text); }
-.leiste a { display: grid; place-items: center; min-height: 3rem; font-size: 1.25rem; font-weight: 600; color: var(--leise); text-decoration: none; }
-.leiste a.active { color: var(--text); background: var(--klebestreifen); font-weight: 800; }
+.leiste a { display: grid; place-items: center; min-height: 3rem; color: var(--leise); text-decoration: none; }
+.leiste .symbol { width: 1.8rem; height: 1.8rem; }
+.leiste a.active { color: var(--text); background: var(--klebestreifen); }
+.leiste a.active .symbol { stroke-width: 2.2; }
 /* Platz für die Leiste, damit sie weder Inhalt noch Hinweise verdeckt. */
 main:has(.leiste) { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 #root:has(.leiste) .hinweis { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+
+.eintraege { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .5rem; }
+.eintraege li { display: flex; align-items: flex-start; background: var(--flaeche); border: 1.5px solid var(--linie); border-radius: .75rem; }
+.eintraege li:focus-within { border-color: var(--text); }
+.haken { flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; }
+.haken input { flex: none; width: 1.5rem; height: 1.5rem; min-height: 0; margin: 0; accent-color: var(--text); }
+.schreibfeld { flex: 1; min-width: 0; }
+.schreibfeld .fehler { margin: 0 .75rem .5rem 0; }
+.wachsend { display: grid; }
+.wachsend::after { content: attr(data-text); visibility: hidden; }
+.wachsend::after, .wachsend textarea { grid-area: 1 / 1; min-width: 0; margin: 0; padding: .72rem .75rem .72rem 0; border: 0; font: inherit; line-height: 1.5; letter-spacing: normal; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* scroll-margin: Beim Schreiben bleibt die Zeile über Knopf und Tab-Leiste. */
+.wachsend textarea { width: 100%; height: 100%; resize: none; overflow: hidden; color: var(--text); background: transparent; border-radius: 0; outline: none; scroll-margin-bottom: 10rem; }
+.erledigt textarea { color: var(--leise); }
+main:has(.leiste) .fuss { bottom: calc(3.9rem + env(safe-area-inset-bottom)); padding-bottom: .75rem; }
+.tastaturhalter { position: absolute; bottom: 1rem; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }

@@ -46,7 +46,7 @@ function Buecherliste() {
           <>
             {b.lesbar ? (
               <>
-                <Link to={`/buch/${b.id}/zeitstrahl`} className="oeffnen" draggable={false}>
+                <Link to={`/buch/${b.id}/gliederung`} className="oeffnen" draggable={false}>
                   <BuchBild buchId={b.id} />
                   <span className="titel">{b.wert.titel}</span>
                 </Link>

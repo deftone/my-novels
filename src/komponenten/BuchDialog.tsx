@@ -44,7 +44,7 @@ export function BuchDialog({ buch, hatBild = false, onSchliessen }: { buch?: Buc
   if (buch && fragtNach) {
     return (
       <Dialog key="loeschen" titel="Buch wirklich löschen?" onSchliessen={() => setFragtNach(false)}>
-        <p><strong className="umbruch">„{buch.titel}“</strong> wird auf allen Geräten gelöscht, mitsamt Zeitstrahl, Charakteren, Ideen und Karten. Das lässt sich nicht rückgängig machen.</p>
+        <p><strong className="umbruch">„{buch.titel}“</strong> wird auf allen Geräten gelöscht, mitsamt Gliederung, Charakteren, Ideen und Karten. Das lässt sich nicht rückgängig machen.</p>
         {fehler && <p role="alert" className="fehler">{fehler}</p>}
         <div className="knopfzeile">
           <button type="button" className="zweit" autoFocus disabled={laeuft} onClick={() => setFragtNach(false)}>Behalten</button>

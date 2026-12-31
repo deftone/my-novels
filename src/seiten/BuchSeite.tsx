@@ -2,15 +2,16 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { Link, Navigate, NavLink, useParams } from 'react-router'
 import { ladeBuch } from '../daten/buecher'
-import { Symbol } from '../komponenten/Symbol'
+import { EintragListe } from '../komponenten/EintragListe'
+import { Symbol, type SymbolName } from '../komponenten/Symbol'
 import { useSchluesselstand } from '../komponenten/useSchluesselstand'
 
-/** Die Buchstaben sind vorläufig, der volle Name steht als Überschrift auf der Seite. */
-const TABS = [
-  { pfad: 'zeitstrahl', buchstabe: 'T', name: 'Zeitstrahl' },
-  { pfad: 'charaktere', buchstabe: 'C', name: 'Charaktere' },
-  { pfad: 'ideen', buchstabe: 'I', name: 'Ideen' },
-  { pfad: 'karten', buchstabe: 'K', name: 'Karten' },
+/** In der Leiste steht nur das Symbol, der Name als Überschrift auf der Seite. */
+const TABS: { pfad: string; symbol: SymbolName; name: string }[] = [
+  { pfad: 'gliederung', symbol: 'gliederung', name: 'Gliederung' },
+  { pfad: 'charaktere', symbol: 'charakter', name: 'Charaktere' },
+  { pfad: 'ideen', symbol: 'idee', name: 'Ideen' },
+  { pfad: 'karten', symbol: 'karte', name: 'Karten' },
 ]
 
 export function BuchSeite() {
@@ -36,11 +37,13 @@ export function BuchSeite() {
       {offen && (
         <>
           <h2 className="ersteUeberschrift">{gewaehlt.name}</h2>
-          <p className="leise">Hier ist noch nichts. Das kommt in einem der nächsten Schritte.</p>
+          {gewaehlt.pfad === 'gliederung'
+            ? <EintragListe key={buchId} buchId={buchId} bereich="gliederung" />
+            : <p className="leise">Hier ist noch nichts. Das kommt in einem der nächsten Schritte.</p>}
           <nav className="leiste" aria-label="Bereiche des Buches">
             {TABS.map((t) => (
               // replace: „Zurück“ führt immer zur Bücherliste, nicht durch alle besuchten Tabs.
-              <NavLink key={t.pfad} to={`/buch/${buchId}/${t.pfad}`} replace aria-label={t.name}>{t.buchstabe}</NavLink>
+              <NavLink key={t.pfad} to={`/buch/${buchId}/${t.pfad}`} replace aria-label={t.name}><Symbol name={t.symbol} /></NavLink>
             ))}
           </nav>
         </>

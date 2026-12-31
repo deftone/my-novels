@@ -41,7 +41,17 @@ export async function legeAb(gehoertZu: string, wert: unknown, datenbank: AppDat
 }
 
 /** Ändert einen Inhalt ausgehend vom gespeicherten Stand. Was sich nicht lesen lässt, wird nie überschrieben. */
-export async function aendere<T>(id: string, neu: (bisher: T) => T, datenbank: AppDatenbank = db): Promise<void> {
+export function aendere<T>(id: string, neu: (bisher: T) => T, datenbank: AppDatenbank = db): Promise<void> {
+  // Änderungen am selben Inhalt nacheinander: Sonst gingen beide vom alten Stand aus und die zweite nähme die erste zurück.
+  const lauf = (inArbeit.get(id) ?? Promise.resolve()).then(() => aendereJetzt(id, neu, datenbank))
+  const ende = lauf.catch(() => undefined).then(() => { if (inArbeit.get(id) === ende) inArbeit.delete(id) })
+  inArbeit.set(id, ende)
+  return lauf
+}
+
+const inArbeit = new Map<string, Promise<void>>()
+
+async function aendereJetzt<T>(id: string, neu: (bisher: T) => T, datenbank: AppDatenbank): Promise<void> {
   const { schluessel, satzId } = await holeSchluessel(datenbank)
   const satz = await datenbank.inhalte.get(id)
   if (!satz) throw new VerstaendlicherFehler('Das gibt es nicht mehr. Vielleicht wurde es auf einem anderen Gerät gelöscht.')
