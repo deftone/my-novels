@@ -7,6 +7,7 @@ const PFADE = {
   griff: 'M5 8h14M5 12h14M5 16h14',
   papierkorb: 'M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 11v5.5M13.5 11v5.5',
   stift: 'M5 19l1-4L16 5l3 3L9 18zM14 7l3 3',
+  schliessen: 'M6 6l12 12M18 6L6 18',
   zurueck: 'M15 5l-7 7 7 7',
 }
 

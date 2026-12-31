@@ -1,18 +1,42 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { alsStil, MITTE, type Ausschnitt } from '../daten/ausschnitt'
 import type { Bildstand } from '../daten/tresor'
+import { Grossansicht, useGrossansicht } from './Grossansicht'
+import { useBildadresse } from './useBildadresse'
 
 /** Bücher sind hochkant, Charaktere in der Liste rund, auf ihrer Seite groß. */
 export type Form = 'buch' | 'charakter' | 'portrait'
 
-/** Zeigt das gespeicherte Bild eines Buches oder Charakters oder den Platzhalter. */
-export function GespeichertesBild({ id, form, lade }: { id: string; form: Form; lade: (id: string) => Promise<Bildstand | undefined> }) {
+interface Props {
+  id: string
+  form: Form
+  /** Für die Sprachausgabe, wessen Bild es ist. */
+  name: string
+  lade: (id: string) => Promise<Bildstand | undefined>
+  /** Seite, die der Platzhalter öffnet, solange es kein Bild gibt. */
+  ziel?: string
+}
+
+/** Zeigt das gespeicherte Bild eines Buches oder Charakters oder den Platzhalter. Antippen zeigt das Bild groß. */
+export function GespeichertesBild({ id, form, name, lade, ziel }: Props) {
   const stand = useLiveQuery(async () => (await lade(id)) ?? null, [id])
+  const { offen, oeffne, schliesse } = useGrossansicht(`${form}/${id}`)
   // Noch nicht geantwortet: Platz freihalten, damit der Platzhalter nicht kurz aufblitzt.
   if (stand === undefined) return <div className={`bild ${form}`} />
-  const da = stand && 'bild' in stand ? stand : undefined
-  return <Bild form={form} schluessel={stand?.id} bild={da?.bild} ausschnitt={da?.ausschnitt} />
+  if (stand && 'bild' in stand) {
+    return (
+      <>
+        <button type="button" className="bildknopf" aria-label={`Bild von ${name} groß ansehen`} onClick={oeffne}>
+          <Bild form={form} schluessel={stand.id} bild={stand.bild} ausschnitt={stand.ausschnitt} />
+        </button>
+        {offen && <Grossansicht bild={stand.bild} schluessel={stand.id} onSchliessen={schliesse} />}
+      </>
+    )
+  }
+  const platzhalter = <Bild form={form} bild={undefined} />
+  // Der Name daneben führt zum selben Ziel, für Tastatur und Sprachausgabe reicht der.
+  return ziel ? <Link to={ziel} className="bildlink" tabIndex={-1} aria-hidden="true" draggable={false}>{platzhalter}</Link> : platzhalter
 }
 
 /** Ändert sich der Schlüssel nicht, bleibt das angezeigte Bild stehen. */
@@ -20,20 +44,6 @@ export function Bild({ bild, form, schluessel, ausschnitt = MITTE }: { bild: Blo
   const adresse = useBildadresse(bild, schluessel)
   if (adresse) return <span className={`bild foto ${form}`}><img src={adresse} alt="" draggable={false} style={alsStil(ausschnitt)} /></span>
   return form === 'buch' ? <Buch /> : <Charakter form={form} />
-}
-
-/** Macht aus Bilddaten eine Adresse für <img> und gibt sie danach wieder frei. */
-function useBildadresse(bild: Blob | undefined, schluessel: string | undefined): string | undefined {
-  const [adresse, setAdresse] = useState<string>()
-  // Die Datenbank liefert bei jedem Lesen ein neues Blob mit demselben Inhalt. Der Schlüssel zeigt, ob es wirklich neu ist.
-  const kennung = bild && (schluessel ?? bild)
-  useEffect(() => {
-    if (!bild) return setAdresse(undefined)
-    const neu = URL.createObjectURL(bild)
-    setAdresse(neu)
-    return () => URL.revokeObjectURL(neu)
-  }, [kennung])
-  return adresse
 }
 
 function Buch() {

@@ -91,7 +91,7 @@ function Ansicht({ buchId, id, name, werte }: Daten) {
   return (
     <>
       <div className="vorstellung">
-        {foto && <Polaroid><GespeichertesBild id={id} form="portrait" lade={(i) => ladePortrait(buchId, i)} /></Polaroid>}
+        {foto && <Polaroid><GespeichertesBild id={id} form="portrait" name={name || OHNE_NAMEN} lade={(i) => ladePortrait(buchId, i)} /></Polaroid>}
         <p className={name ? 'charaktername' : 'charaktername leise'}>{name || OHNE_NAMEN}</p>
       </div>
       {leer && <p className="leise">Hier steht noch nichts. Mit dem Stift oben rechts füllst du die Seite aus.</p>}
@@ -104,7 +104,7 @@ function Bearbeiten({ buchId, id, name, werte }: Daten) {
   const speichere = (kennung: string, wert: Feldwert) => setzeFeld(buchId, id, kennung, wert)
   return (
     <div className="charakterblatt bearbeiten">
-      <Portrait buchId={buchId} id={id} />
+      <Portrait buchId={buchId} id={id} name={name || OHNE_NAMEN} />
       {ABSCHNITTE.map((a) => (
         <Abschnitt key={a.kennung} kennung={a.kennung} name={a.name}>
           {a.kennung === 'kopf' && (

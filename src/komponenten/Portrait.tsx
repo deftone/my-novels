@@ -10,7 +10,7 @@ import { Dialog } from './Dialog'
 import { useVersuch } from './useVersuch'
 
 /** Das eigene Foto der Charakterseite. Wird gleich nach dem Auswählen gespeichert. */
-export function Portrait({ buchId, id }: { buchId: string; id: string }) {
+export function Portrait({ buchId, id, name }: { buchId: string; id: string; name: string }) {
   const { laeuft, fehler, versuche } = useVersuch()
   const [fragtNach, setFragtNach] = useState(false)
   const [waehltAusschnitt, setWaehltAusschnitt] = useState(false)
@@ -29,7 +29,7 @@ export function Portrait({ buchId, id }: { buchId: string; id: string }) {
 
   return (
     <div className="portraitbereich">
-      <Polaroid><GespeichertesBild id={id} form="portrait" lade={(i) => ladePortrait(buchId, i)} /></Polaroid>
+      <Polaroid><GespeichertesBild id={id} form="portrait" name={name} lade={(i) => ladePortrait(buchId, i)} /></Polaroid>
       <div className="bildknoepfe">
         <label className="knopf zweit">
           {laeuft ? 'Einen Moment …' : vorhanden ? 'Anderes Foto' : 'Foto auswählen'}

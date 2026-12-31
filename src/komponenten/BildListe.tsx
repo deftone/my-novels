@@ -48,13 +48,14 @@ export function BildListe({ sammlung }: { sammlung: Sammlung }) {
       {eintraege.length === 0 && <p className="leise">{sammlung.worte.leer}</p>}
       <SortierbareListe klasse="bildliste" eintraege={eintraege} name={(e) => 'name' in e ? e.name || OHNE_NAMEN : 'Unlesbarer Eintrag'} onVerschiebe={sammlung.verschiebe}>
         {(e) => {
-          const bild = <GespeichertesBild id={e.id} form={sammlung.form} lade={sammlung.ladeBild} />
-          if (!('name' in e)) return <>{bild}<span className="fehler">{e.grund}</span></>
-          const inhalt = <>{bild}<span className={e.name ? 'titel' : 'titel leise'}>{e.name || OHNE_NAMEN}</span></>
+          const bild = { id: e.id, form: sammlung.form, lade: sammlung.ladeBild }
+          if (!('name' in e)) return <><GespeichertesBild {...bild} name={OHNE_NAMEN} /><span className="fehler">{e.grund}</span></>
+          const name = e.name || OHNE_NAMEN
           return (
             <>
-              <Link to={sammlung.adresse(e.id)} className="oeffnen" draggable={false}>{inhalt}</Link>
-              <button type="button" className="symbolknopf" aria-label={`${e.name || OHNE_NAMEN} ändern`} onClick={() => void oeffne(e)}><Symbol name="stift" /></button>
+              <GespeichertesBild {...bild} name={name} ziel={sammlung.adresse(e.id)} />
+              <Link to={sammlung.adresse(e.id)} className="oeffnen" draggable={false}><span className={e.name ? 'titel' : 'titel leise'}>{name}</span></Link>
+              <button type="button" className="symbolknopf" aria-label={`${name} ändern`} onClick={() => void oeffne(e)}><Symbol name="stift" /></button>
             </>
           )
         }}
