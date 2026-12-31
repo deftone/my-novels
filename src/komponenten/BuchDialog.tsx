@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
-import { benenneBuchUm, entferneTitelbild, legeBuchAn, setzeTitelbild, type Buch } from '../daten/buecher'
+import { benenneBuchUm, entferneTitelbild, legeBuchAn, loescheBuch, setzeTitelbild, type Buch } from '../daten/buecher'
 import { verkleinereBild } from '../daten/foto'
 import { Bild, BuchBild } from './BuchBild'
 import { Dialog } from './Dialog'
@@ -13,6 +13,8 @@ export function BuchDialog({ buch, hatBild = false, onSchliessen }: { buch?: Buc
   const [neuesBild, setNeuesBild] = useState<Blob | null>()
   // Bleibt gemerkt, falls nach dem Anlegen nur das Bild scheitert. Sonst entstünde beim nächsten Versuch ein zweites Buch.
   const [angelegteId, setAngelegteId] = useState(buch?.id)
+
+  const [fragtNach, setFragtNach] = useState(false)
 
   function waehle(e: ChangeEvent<HTMLInputElement>) {
     const feld = e.currentTarget
@@ -39,9 +41,22 @@ export function BuchDialog({ buch, hatBild = false, onSchliessen }: { buch?: Buc
     })
   }
 
+  if (buch && fragtNach) {
+    return (
+      <Dialog key="loeschen" titel="Buch wirklich löschen?" onSchliessen={() => setFragtNach(false)}>
+        <p><strong className="umbruch">„{buch.titel}“</strong> wird mit allem, was darin steht, auf allen Geräten gelöscht. Das lässt sich nicht rückgängig machen.</p>
+        {fehler && <p role="alert" className="fehler">{fehler}</p>}
+        <div className="knopfzeile">
+          <button type="button" className="zweit" autoFocus disabled={laeuft} onClick={() => setFragtNach(false)}>Behalten</button>
+          <button type="button" className="gefahr" disabled={laeuft} onClick={() => void versuche(async () => { await loescheBuch(buch.id); onSchliessen() })}>Endgültig löschen</button>
+        </div>
+      </Dialog>
+    )
+  }
+
   const zeigtBild = neuesBild !== undefined ? neuesBild !== null : hatBild
   return (
-    <Dialog titel={buch ? 'Buch ändern' : 'Neues Buch'} onSchliessen={onSchliessen}>
+    <Dialog key="aendern" titel={buch ? 'Buch ändern' : 'Neues Buch'} onSchliessen={onSchliessen}>
       <form onSubmit={speichern}>
         <div className="bildwahl">
           {neuesBild === undefined && buch ? <BuchBild buchId={buch.id} /> : <Bild bild={neuesBild ?? undefined} />}
@@ -61,6 +76,7 @@ export function BuchDialog({ buch, hatBild = false, onSchliessen }: { buch?: Buc
           <button type="button" className="zweit" onClick={onSchliessen}>Abbrechen</button>
           <button type="submit" disabled={laeuft || !titel.trim()}>{laeuft ? 'Einen Moment …' : 'Speichern'}</button>
         </div>
+        {buch && <button type="button" className="loeschen" disabled={laeuft} onClick={() => setFragtNach(true)}>Buch löschen</button>}
       </form>
     </Dialog>
   )

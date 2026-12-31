@@ -56,13 +56,47 @@ export async function aendere<T>(id: string, neu: (bisher: T) => T, datenbank: A
 export async function lies<T>(gehoertZu: string, datenbank: AppDatenbank = db): Promise<Inhalt<T>[]> {
   const [saetze, geraet] = await Promise.all([datenbank.inhalte.where({ gehoertZu }).toArray(), ladeGeraeteschluessel(datenbank)])
   if (!geraet) return []
-  saetze.sort((a, b) => a.reihenfolge - b.reihenfolge || a.id.localeCompare(b.id))
+  saetze.sort(nachReihenfolge)
   // Promise.resolve, damit useLiveQuery auch das Warten auf die Web Crypto API verträgt.
   return Promise.resolve(Promise.all(saetze.map((satz) => oeffne<T>(geraet.schluessel, satz))))
 }
 
-export async function entferne(id: string, datenbank: AppDatenbank = db): Promise<void> {
-  await datenbank.inhalte.delete(id)
+/** Auf allen Geräten gleich, auch wenn zwei Einträge einmal dieselbe Zahl haben. */
+const nachReihenfolge = (a: VerschlossenerInhalt, b: VerschlossenerInhalt) => a.reihenfolge - b.reihenfolge || a.id.localeCompare(b.id)
+
+/** Setzt einen Inhalt hinter einen anderen derselben Liste, ohne `nachId` ganz nach oben. */
+export async function verschiebe(gehoertZu: string, id: string, nachId: string | undefined, datenbank: AppDatenbank = db): Promise<void> {
+  await datenbank.transaction('rw', datenbank.inhalte, async () => {
+    const alle = (await datenbank.inhalte.where({ gehoertZu }).toArray()).sort(nachReihenfolge)
+    const satz = alle.find((s) => s.id === id)
+    const andere = alle.filter((s) => s.id !== id)
+    const stelle = nachId === undefined ? 0 : andere.findIndex((s) => s.id === nachId) + 1
+    if (!satz || (nachId !== undefined && stelle === 0)) {
+      throw new VerstaendlicherFehler('Die Liste hat sich gerade geändert. Bitte verschiebe noch einmal.')
+    }
+    const davor = andere[stelle - 1]?.reihenfolge
+    const danach = andere[stelle]?.reihenfolge
+    if (davor === undefined && danach === undefined) return
+    const neu = davor === undefined ? danach! - ABSTAND : danach === undefined ? davor + ABSTAND : (davor + danach) / 2
+    if ((davor === undefined || davor < neu) && (danach === undefined || neu < danach)) {
+      await datenbank.inhalte.update(id, { reihenfolge: neu })
+      return
+    }
+    // Zwischen den beiden ist kein Platz mehr: alle mit gleichem Abstand neu verteilen.
+    andere.splice(stelle, 0, satz)
+    const anfang = alle[0]!.reihenfolge
+    for (const [i, s] of andere.entries()) await datenbank.inhalte.update(s.id, { reihenfolge: anfang + i * ABSTAND })
+  })
+}
+
+/** Löscht einen Inhalt samt allem, was darunter liegt, also Texte und Bilder mit `gehoertZu` = „ID/…“. */
+export async function entferneMitAllem(id: string, datenbank: AppDatenbank = db): Promise<void> {
+  await datenbank.transaction('rw', datenbank.inhalte, datenbank.bilder, async () => {
+    for (const tabelle of [datenbank.inhalte, datenbank.bilder]) {
+      await tabelle.bulkDelete(await tabelle.where('gehoertZu').startsWith(`${id}/`).primaryKeys())
+    }
+    await datenbank.inhalte.delete(id)
+  })
 }
 
 // --- Bilder ---

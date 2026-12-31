@@ -1,6 +1,6 @@
 import { db, type AppDatenbank } from './db'
 import { VerstaendlicherFehler } from './fehler'
-import { aendere, entferneBild, ersetzeBild, hatBild, ladeBild, legeAb, lies, type Bildstand, type Inhalt } from './tresor'
+import { aendere, entferneBild, entferneMitAllem, ersetzeBild, hatBild, ladeBild, legeAb, lies, verschiebe, type Bildstand, type Inhalt } from './tresor'
 
 export interface Buch {
   titel: string
@@ -19,6 +19,12 @@ export async function benenneBuchUm(id: string, titel: string, datenbank: AppDat
   const neu = pruefeTitel(titel)
   await aendere<Buch>(id, (buch) => ({ ...buch, titel: neu }), datenbank)
 }
+
+/** Setzt ein Buch hinter ein anderes, ohne `nachId` ganz nach oben. */
+export const verschiebeBuch = (id: string, nachId: string | undefined, datenbank: AppDatenbank = db): Promise<void> => verschiebe(LISTE, id, nachId, datenbank)
+
+/** Endgültig, mit allem darin. Alles, was zu einem Buch gehört, braucht deshalb ein `gehoertZu`, das mit „Buch-ID/“ beginnt. */
+export const loescheBuch = (id: string, datenbank: AppDatenbank = db): Promise<void> => entferneMitAllem(id, datenbank)
 
 /** Das Bild ist ein eigener Datensatz: Ändert ein Gerät den Titel und ein anderes das Bild, bleibt beides erhalten. */
 const stelle = (buchId: string) => `${buchId}/titelbild`

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import { AppDatenbank } from './db'
 import { bereiteVor, speichereNeuenSchluessel, type Vorbereitung } from './schluessel'
-import { aendere, entferne, entferneBild, ersetzeBild, hatBild, ladeBild, legeAb, lies, STUECK_ZEICHEN } from './tresor'
+import { aendere, entferneMitAllem, entferneBild, ersetzeBild, hatBild, ladeBild, legeAb, lies, STUECK_ZEICHEN } from './tresor'
 
 let vorbereitet: Vorbereitung
 let datenbank: AppDatenbank
@@ -56,7 +56,7 @@ it('zeigt Unlesbares als unlesbar, ohne es zu verändern oder andere zu stören'
 it('löscht nur den gewählten Inhalt', async () => {
   const id = await legeAb('a', 'eins', datenbank)
   await legeAb('a', 'zwei', datenbank)
-  await entferne(id, datenbank)
+  await entferneMitAllem(id, datenbank)
   expect(await werte('a')).toEqual(['zwei'])
 })
 

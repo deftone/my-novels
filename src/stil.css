@@ -59,9 +59,9 @@ dialog h2 { margin-top: 0; }
 /* Überschriften wie ein Stück Klebestreifen. */
 h2 { width: fit-content; padding: .1rem .8rem; background: var(--klebestreifen); }
 
-.buecher { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
-.buecher li { display: flex; align-items: center; gap: 1rem; padding: .75rem .5rem .75rem .9rem; background: var(--flaeche); border: 1.5px solid var(--text); border-radius: 1rem; }
-.buecher .titel { flex: 1; min-width: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.sortierbar { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.sortierbar li { display: flex; align-items: center; gap: .75rem; padding: .75rem .25rem .75rem .9rem; background: var(--flaeche); border: 1.5px solid var(--text); border-radius: 1rem; }
+.sortierbar .titel { flex: 1; min-width: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .buchbild { flex: none; width: 3.75rem; height: 5rem; fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .buchbild .flaeche { fill: var(--klebestreifen); }
 /* Bleibt unten sichtbar, auch bei langer Liste. */
@@ -77,3 +77,11 @@ img.buchbild { object-fit: cover; border: 1.5px solid var(--text); border-radius
 /* Das Dateifeld bleibt per Tastatur erreichbar, sichtbar ist nur der Knopf darum. */
 .knopf input[type='file'] { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
 .knopf:focus-within { outline: 3px solid var(--akzent); outline-offset: 2px; }
+
+/* touch-action: Nur am Griff verschiebt der Finger, überall sonst scrollt er. */
+.griff { flex: none; display: grid; place-items: center; width: 2.75rem; height: 3.5rem; margin: 0 -.5rem 0 -.75rem; padding: 0; background: transparent; color: var(--leise); cursor: grab; touch-action: none; -webkit-touch-callout: none; }
+.griff, .sortierbar.zieht { user-select: none; -webkit-user-select: none; }
+.zieht li { transition: transform .15s; }
+.zieht .gezogen { position: relative; z-index: 1; transition: none; box-shadow: 0 .4rem 1.2rem rgb(0 0 0 / .25); }
+.zieht .griff { cursor: grabbing; }
+.loeschen { display: block; margin: 1rem auto 0; background: transparent; color: light-dark(#a3301f, #f0a598); }

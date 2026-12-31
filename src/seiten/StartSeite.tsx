@@ -1,9 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { hatTitelbild, ladeBuecher, type Buch } from '../daten/buecher'
+import { hatTitelbild, ladeBuecher, verschiebeBuch, type Buch } from '../daten/buecher'
 import { BuchBild } from '../komponenten/BuchBild'
 import { BuchDialog } from '../komponenten/BuchDialog'
+import { SortierbareListe } from '../komponenten/SortierbareListe'
 import { Symbol } from '../komponenten/Symbol'
 import { useSchluesselstand } from '../komponenten/useSchluesselstand'
 
@@ -40,9 +41,9 @@ function Buecherliste() {
   return (
     <>
       {buecher.length === 0 && <p className="leise">Noch keine Bücher. Womit fängst du an?</p>}
-      <ul className="buecher">
-        {buecher.map((b) => (
-          <li key={b.id}>
+      <SortierbareListe eintraege={buecher} name={(b) => b.lesbar ? b.wert.titel : 'Unlesbares Buch'} onVerschiebe={verschiebeBuch}>
+        {(b) => (
+          <>
             <BuchBild buchId={b.id} />
             {b.lesbar ? (
               <>
@@ -50,9 +51,9 @@ function Buecherliste() {
                 <button type="button" className="symbolknopf" aria-label={`${b.wert.titel} ändern`} onClick={() => void oeffne({ ...b.wert, id: b.id })}><Symbol name="stift" /></button>
               </>
             ) : <span className="fehler">{b.grund}</span>}
-          </li>
-        ))}
-      </ul>
+          </>
+        )}
+      </SortierbareListe>
       <div className="fuss">
         <button type="button" onClick={() => setDialog('neu')}>Neues Buch</button>
       </div>
