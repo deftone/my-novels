@@ -1,5 +1,6 @@
 import { db, type AppDatenbank, type VerschlossenerInhalt } from './db'
 import { VerstaendlicherFehler } from './fehler'
+import { nacheinander } from './nacheinander'
 import { ladeGeraeteschluessel, ladeSchluesselsatz } from './schluessel'
 import {
   entschluessele, entschluesseleBytes, EntschluesselungsFehler, verschluessele, verschluesseleBytes, type Bytes, type Geheimtext,
@@ -43,13 +44,8 @@ export async function legeAb(gehoertZu: string, wert: unknown, datenbank: AppDat
 /** Ändert einen Inhalt ausgehend vom gespeicherten Stand. Was sich nicht lesen lässt, wird nie überschrieben. */
 export function aendere<T>(id: string, neu: (bisher: T) => T, datenbank: AppDatenbank = db): Promise<void> {
   // Änderungen am selben Inhalt nacheinander: Sonst gingen beide vom alten Stand aus und die zweite nähme die erste zurück.
-  const lauf = (inArbeit.get(id) ?? Promise.resolve()).then(() => aendereJetzt(id, neu, datenbank))
-  const ende = lauf.catch(() => undefined).then(() => { if (inArbeit.get(id) === ende) inArbeit.delete(id) })
-  inArbeit.set(id, ende)
-  return lauf
+  return nacheinander(id, () => aendereJetzt(id, neu, datenbank))
 }
-
-const inArbeit = new Map<string, Promise<void>>()
 
 async function aendereJetzt<T>(id: string, neu: (bisher: T) => T, datenbank: AppDatenbank): Promise<void> {
   const { schluessel, satzId } = await holeSchluessel(datenbank)
@@ -97,6 +93,10 @@ export async function verschiebe(gehoertZu: string, id: string, nachId: string |
     const anfang = alle[0]!.reihenfolge
     for (const [i, s] of andere.entries()) await datenbank.inhalte.update(s.id, { reihenfolge: anfang + i * ABSTAND })
   })
+}
+
+export async function gibtEs(id: string, datenbank: AppDatenbank = db): Promise<boolean> {
+  return (await datenbank.inhalte.get(id)) !== undefined
 }
 
 /** Löscht einen Inhalt samt allem, was darunter liegt, also Texte und Bilder, deren `gehoertZu` mit „pfad/“ beginnt. */

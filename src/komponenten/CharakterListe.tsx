@@ -25,4 +25,5 @@ const charaktereVon = (buchId: string): Sammlung => ({
   hatBild: (id) => hatListenbild(buchId, id),
   setzeBild: (id, bild) => setzeListenbild(buchId, id, bild),
   entferneBild: (id) => entferneListenbild(buchId, id),
+  adresse: (id) => `/buch/${buchId}/charaktere/${id}`,
 })

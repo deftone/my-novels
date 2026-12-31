@@ -2,8 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import type { Bildstand } from '../daten/tresor'
 
-/** Bücher sind hochkant, Charaktere rund. */
-export type Form = 'buch' | 'charakter'
+/** Bücher sind hochkant, Charaktere in der Liste rund, auf ihrer Seite groß. */
+export type Form = 'buch' | 'charakter' | 'portrait'
 
 /** Zeigt das gespeicherte Bild eines Buches oder Charakters oder den Platzhalter. */
 export function GespeichertesBild({ id, form, lade }: { id: string; form: Form; lade: (id: string) => Promise<Bildstand | undefined> }) {
@@ -16,7 +16,7 @@ export function GespeichertesBild({ id, form, lade }: { id: string; form: Form; 
 /** Ändert sich der Schlüssel nicht, bleibt das angezeigte Bild stehen. */
 export function Bild({ bild, form, schluessel }: { bild: Blob | undefined; form: Form; schluessel?: string }) {
   const adresse = useBildadresse(bild, schluessel)
-  return adresse ? <img className={`bild ${form}`} src={adresse} alt="" /> : form === 'buch' ? <Buch /> : <Charakter />
+  return adresse ? <img className={`bild ${form}`} src={adresse} alt="" /> : form === 'buch' ? <Buch /> : <Charakter form={form} />
 }
 
 /** Macht aus Bilddaten eine Adresse für <img> und gibt sie danach wieder frei. */
@@ -44,9 +44,9 @@ function Buch() {
   )
 }
 
-function Charakter() {
+function Charakter({ form }: { form: Form }) {
   return (
-    <svg className="bild charakter" viewBox="0 0 60 60" aria-hidden="true">
+    <svg className={`bild ${form}`} viewBox="0 0 60 60" aria-hidden="true">
       <path className="flaeche" d="M30 2C46 1.5 58.5 13 58 30.5 58.5 46 46 58.5 29.5 58 13 58.5 1.5 46 2 29.5 1.5 14 14 2 30 2z" />
       <path d="M30 14c6 0 9.5 4 9.5 9.5S36 34 30 34s-9.5-5-9.5-10.5S24 14 30 14z" />
       <path d="M13 52c1.5-9 8-13 17-13s15.5 4 17 13" />

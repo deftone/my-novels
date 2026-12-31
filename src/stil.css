@@ -131,3 +131,27 @@ main:has(.leiste) .fuss { bottom: calc(3.9rem + env(safe-area-inset-bottom)); pa
 .eintraege .gezogen { border-color: var(--text); }
 /* Ideen haben keinen Haken, bei nur einer Idee fehlt auch der Griff. */
 .eintraege .schreibfeld:first-child { padding-left: .9rem; }
+
+/* Charakterseite, vorerst schlicht. Das Aussehen der Vorlage kommt in Schritt 4.4. */
+.portraitbereich { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.bild.portrait { width: 9rem; height: 11rem; }
+img.bild.portrait { border-radius: .35rem; }
+.abschnitt { margin-top: 1.25rem; padding: 1rem; background: var(--flaeche); border: 1.5px solid var(--text); border-radius: 1rem; }
+.abschnitt h2 { margin-top: 0; }
+.textfeld + .textfeld { margin-top: .75rem; }
+.textfeld .beschriftung { font-weight: 600; }
+.textfeld .wachsend { border-bottom: 1.5px solid var(--linie); }
+.textfeld .wachsend:focus-within { border-color: var(--text); }
+.textfeld .wachsend::after, .textfeld .wachsend textarea { padding: .4rem 0; }
+.gross .wachsend { min-height: 10rem; }
+.ankreuzen, .bewertung { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; }
+.ankreuzen input { flex: none; width: 1.5rem; height: 1.5rem; min-height: 0; margin: 0; accent-color: var(--text); }
+.bewertung { justify-content: space-between; }
+select { font: inherit; min-height: 2.75rem; padding: 0 .5rem; color: var(--text); background: var(--flaeche); border: 1px solid var(--linie); border-radius: .6rem; }
+.frei .textfeld { margin: 0 0 .5rem 2.25rem; }
+.regler { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; column-gap: .75rem; padding: .5rem 0; }
+.regler span:nth-child(2) { text-align: right; }
+.regler input { grid-area: 2 / 1 / auto / span 2; width: 100%; min-height: 2.75rem; padding: 0; border: 0; background: transparent; accent-color: var(--text); touch-action: pan-y; }
+.regler .leer { opacity: .35; }
+.regler .fehler { grid-column: 1 / -1; }
+.zurueckstellen { grid-area: 2 / 3; min-height: 2.75rem; padding: 0 .25rem; background: transparent; color: var(--text); font-weight: 400; text-decoration: underline; }

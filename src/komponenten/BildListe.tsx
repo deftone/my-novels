@@ -26,7 +26,7 @@ export interface Sammlung {
   setzeBild: (id: string, bild: Blob) => Promise<void>
   entferneBild: (id: string) => Promise<void>
   /** Seite, die beim Antippen aufgeht. */
-  adresse?: (id: string) => string
+  adresse: (id: string) => string
 }
 
 /** Liste mit Bild und Namen: anlegen, ändern, ordnen, löschen. */
@@ -50,9 +50,7 @@ export function BildListe({ sammlung }: { sammlung: Sammlung }) {
           const inhalt = <>{bild}<span className={e.name ? 'titel' : 'titel leise'}>{e.name || OHNE_NAMEN}</span></>
           return (
             <>
-              {sammlung.adresse
-                ? <Link to={sammlung.adresse(e.id)} className="oeffnen" draggable={false}>{inhalt}</Link>
-                : <div className="oeffnen">{inhalt}</div>}
+              <Link to={sammlung.adresse(e.id)} className="oeffnen" draggable={false}>{inhalt}</Link>
               <button type="button" className="symbolknopf" aria-label={`${e.name || OHNE_NAMEN} ändern`} onClick={() => void oeffne(e)}><Symbol name="stift" /></button>
             </>
           )
