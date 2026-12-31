@@ -1,4 +1,5 @@
 import { KontoBereich } from '../komponenten/KontoBereich'
+import { SchluesselBereich } from '../komponenten/SchluesselBereich'
 import { Testliste } from '../komponenten/Testliste'
 
 export function StartSeite() {
@@ -8,6 +9,7 @@ export function StartSeite() {
       <p className="leise">Hier entstehen bald deine Bücher.</p>
       <Testliste />
       <KontoBereich />
+      <SchluesselBereich />
     </>
   )
 }

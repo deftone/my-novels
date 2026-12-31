@@ -7,6 +7,8 @@
  * Fehlermeldungen enthalten nie Geheimwort, Code, Schlüssel oder Inhalte.
  */
 
+import { VerstaendlicherFehler } from './fehler'
+
 export const RUNDEN = 600_000
 export const MINDESTLAENGE_GEHEIMWORT = 16
 const ABLEITUNG = 'PBKDF2-SHA-256'
@@ -45,7 +47,7 @@ export interface Schluesselpaket extends Geheimtext {
 }
 
 /** Falsches Geheimwort oder veränderte Daten. Beides lässt sich nicht unterscheiden. */
-export class EntschluesselungsFehler extends Error {
+export class EntschluesselungsFehler extends VerstaendlicherFehler {
   override name = 'EntschluesselungsFehler'
 }
 
@@ -58,7 +60,7 @@ export async function legeSchluesselAn(geheimwort: string): Promise<{
   pakete: Schluesselpaket[]
 }> {
   const einwand = pruefeGeheimwort(geheimwort)
-  if (einwand) throw new Error(einwand)
+  if (einwand) throw new VerstaendlicherFehler(einwand)
 
   const wiederherstellungscode = erzeugeWiederherstellungscode()
   const roh = zufall(32)

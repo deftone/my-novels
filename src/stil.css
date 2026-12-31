@@ -51,3 +51,6 @@ input { font: inherit; flex: 1 1 12rem; min-width: 0; min-height: 3rem; padding:
 dialog { width: min(24rem, calc(100vw - 2rem)); padding: 1.25rem; color: var(--text); background: var(--flaeche); border: 1px solid var(--linie); border-radius: .75rem; }
 dialog::backdrop { background: rgb(0 0 0 / .5); }
 dialog h2 { margin-top: 0; }
+
+/* Zum Abschreiben: groß, gleich breite Zeichen, Umbruch nur zwischen den Vierergruppen. */
+.code { padding: 1rem; font: 600 1.35rem/1.7 ui-monospace, monospace; text-align: center; background: var(--flaeche); border: 1px solid var(--linie); border-radius: .75rem; }

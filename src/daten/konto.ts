@@ -5,6 +5,8 @@ import { db } from './db'
 export const rueckfragen = db.cloud.userInteraction
 export const benutzer = db.cloud.currentUser
 export const abgleichStand = db.cloud.syncState
+/** Was der letzte vollständige Abgleich ergeben hat. */
+export const grundabgleich = db.cloud.persistedSyncState
 
 export type Rueckfrage = DXCUserInteraction
 

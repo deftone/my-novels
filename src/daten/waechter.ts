@@ -1,4 +1,5 @@
 import { db, type AppDatenbank } from './db'
+import { VerstaendlicherFehler } from './fehler'
 
 /** So lange darf eine Antwort dauern. Normal sind wenige Millisekunden. */
 export const FRIST_MS = 5000
@@ -19,4 +20,9 @@ export async function pruefeDatenbank(datenbank: AppDatenbank = db, frist = FRIS
 
 export function beschreibe(fehler: unknown): string {
   return fehler instanceof Error ? `${fehler.name}: ${fehler.message}` : String(fehler)
+}
+
+/** Für Meldungen, die wir selbst auf Deutsch geschrieben haben, ohne den technischen Namen davor. */
+export function fehlertext(fehler: unknown): string {
+  return fehler instanceof VerstaendlicherFehler ? fehler.message : `Das hat nicht geklappt. ${beschreibe(fehler)}`
 }
