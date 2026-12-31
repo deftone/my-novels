@@ -71,10 +71,14 @@ export function Herzregler({ links, rechts, wert, onAendern }: Props) {
           aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={zeigt ?? 50} aria-valuetext={zeigt === null ? 'nicht ausgefüllt' : undefined}
           onPointerDown={beginne} onPointerMove={bewege} onPointerUp={lasseLos} onPointerCancel={brichAb} onKeyDown={taste} onContextMenu={(e) => e.preventDefault()}
         >
-          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27.5C9 22 4 17.5 4 11.5 4 7.5 7 5 10.2 5c2.5 0 4.6 1.4 5.800 3.700C17.2 6.4 19.300 5 21.800 5 25 5 28 7.5 28 11.5c0 6-5 10.5-12 16z" /></svg>
+          <Herz />
         </div>
       </div>
       {wert !== null && <button type="button" className="zurueckstellen" aria-label={`${name} zurücksetzen`} onClick={() => onAendern(null)}>✕</button>}
     </div>
   )
 }
+
+export const Herz = () => (
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27.5C9 22 4 17.5 4 11.5 4 7.5 7 5 10.2 5c2.5 0 4.6 1.4 5.8 3.7C17.2 6.4 19.3 5 21.8 5 25 5 28 7.5 28 11.5c0 6-5 10.5-12 16z" /></svg>
+)

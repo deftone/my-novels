@@ -68,7 +68,8 @@ h2 { width: fit-content; padding: .1rem .8rem; background: var(--klebestreifen);
 .bild .flaeche { fill: var(--klebestreifen); }
 /* Bleibt unten sichtbar, auch bei langer Liste. */
 .fuss { position: sticky; bottom: 0; padding: 1rem 0 calc(1rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--grund) 1rem); }
-.fuss button { width: 100%; }
+.fuss button, .fuss .knopf { width: 100%; }
+.fuss .knopf { justify-content: center; }
 .hinweis { z-index: 1; }
 .bild.buch { height: 5rem; border-radius: .35rem; }
 .bild.charakter { height: 3.75rem; border-radius: 50%; }
@@ -139,7 +140,7 @@ main:has(.leiste) .fuss { bottom: calc(3.9rem + env(safe-area-inset-bottom)); pa
 img.bild.portrait { border-radius: .35rem; }
 .abschnitt { margin-top: 1.25rem; padding: 1rem; background: var(--flaeche); border: 1.5px solid var(--text); border-radius: 1rem; }
 .abschnitt h2 { margin-top: 0; }
-.textfeld + .textfeld { margin-top: .75rem; }
+.textfeld + .textfeld, .textfeld + .gruppe-text { margin-top: .75rem; }
 .textfeld .beschriftung { font-weight: 600; }
 .textfeld .wachsend { border-bottom: 1.5px solid var(--linie); }
 .textfeld .wachsend:focus-within { border-color: var(--text); }
@@ -160,7 +161,9 @@ img.bild.portrait { border-radius: .35rem; }
 .kreise { display: flex; margin-right: -.3rem; }
 .kreise button { display: grid; place-items: center; width: 2.05rem; min-height: 2.75rem; padding: 0; background: transparent; }
 .kreise button::before { content: ''; width: 1.45rem; height: 1.45rem; border: 2px solid var(--text); border-radius: 50%; }
-.kreise .voll::before { background: var(--text); }
+.kreise.fest { gap: .6rem; margin-right: 0; }
+.kreise i { width: 1.45rem; height: 1.45rem; border: 2px solid var(--text); border-radius: 50%; }
+.kreise i.voll, .kreise .voll::before { background: var(--text); }
 .bewertung .fehler { flex-basis: 100%; }
 
 .regler { display: grid; grid-template-columns: 1fr 1fr 2.75rem; align-items: center; padding: .35rem 0; }
@@ -173,3 +176,16 @@ img.bild.portrait { border-radius: .35rem; }
 .herz svg { width: 2rem; height: 2rem; fill: var(--herz); stroke: var(--text); stroke-width: 2; stroke-linejoin: round; }
 .herz.blass svg { fill: var(--flaeche); stroke: var(--linie); }
 .zurueckstellen { grid-area: 2 / 3; width: 2.75rem; min-height: 2.75rem; padding: 0; background: transparent; color: var(--leise); font-weight: 400; }
+
+/* Übersicht eines Charakters, nur zum Lesen. */
+.rechts { margin-left: auto; margin-right: -.75rem; }
+.vorstellung { display: flex; align-items: center; gap: 1rem; }
+.charaktername { flex: 1; min-width: 0; margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.angabe + .angabe { margin-top: .6rem; }
+.angabe .beschriftung { font-size: .9rem; color: var(--leise); }
+.freitext { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.merkmale { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.merkmale li { max-width: 100%; padding: .25rem .8rem; border: 1.5px solid var(--text); border-radius: 1.5rem; overflow-wrap: anywhere; }
+.bewertung:has(.fest) { min-height: 2.25rem; }
+.regler.fest { grid-template-columns: 1fr 1fr; }
+.regler.fest .herz { cursor: default; touch-action: auto; }

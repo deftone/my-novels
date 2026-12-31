@@ -1,3 +1,5 @@
+import type { Feldwert } from './charaktere'
+
 /**
  * Alle Felder der Charakterseite, in der Reihenfolge der Anzeige. Ein neues Feld braucht nur eine neue Zeile hier.
  * Kennungen stehen in den gespeicherten Daten und dürfen sich nie ändern, Beschriftungen schon.
@@ -107,7 +109,8 @@ export const ABSCHNITTE: Abschnitt[] = [
       { art: 'frei', kennung: 'prioritaeten.anderes', name: 'Anderes' },
     ],
   },
-  { kennung: 'notizen', name: 'Notizen', felder: [{ art: 'text', kennung: 'notizen.text', name: 'Notizen', gross: true }] },
+  // Hieß zuerst „Notizen“, die Kennung bleibt deshalb so.
+  { kennung: 'notizen', name: 'Vergangenheit', felder: [{ art: 'text', kennung: 'notizen.text', name: 'Vergangenheit', gross: true }] },
 ]
 
 /** Fasst aufeinanderfolgende Felder derselben Art zusammen, damit sie als Block angeordnet werden können. */
@@ -119,4 +122,17 @@ export function gruppen(felder: Feld[]): Feld[][] {
     else ergebnis.push([feld])
   }
   return ergebnis
+}
+
+/** Eine eigene Zeile zählt schon, wenn nur Text darin steht. Ein Regler zählt auch bei 0 und in der Mitte. */
+export function istAusgefuellt(feld: Feld, werte: Record<string, Feldwert>): boolean {
+  const hatText = (w: Feldwert | undefined) => typeof w === 'string' && w.trim() !== ''
+  const wert = werte[feld.kennung]
+  switch (feld.art) {
+    case 'text': return hatText(wert)
+    case 'bewertung':
+    case 'regler': return typeof wert === 'number'
+    case 'auswahl': return wert === true
+    case 'frei': return wert === true || hatText(werte[`${feld.kennung}.text`])
+  }
 }
