@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { useParams } from 'react-router'
 import { benenneCharakterUm, ladeCharaktere, ladeFelder, setzeFeld } from '../daten/charaktere'
-import { ABSCHNITTE } from '../daten/charakterfelder'
+import { ABSCHNITTE, gruppen } from '../daten/charakterfelder'
 import { Charakterfeld } from '../komponenten/Charakterfeld'
 import { Portrait } from '../komponenten/Portrait'
 import { Schreibfeld } from '../komponenten/Schreibfeld'
@@ -44,7 +44,11 @@ function Seite({ buchId, id }: { buchId: string; id: string }) {
                   <Schreibfeld name="Name" wert={charakter.wert.name} onSpeichere={(name) => benenneCharakterUm(id, name)} />
                 </div>
               ) : <h2>{a.name}</h2>}
-              {a.felder.map((f) => <Charakterfeld key={f.kennung} feld={f} werte={felder.werte} onSpeichere={(kennung, wert) => setzeFeld(buchId, id, kennung, wert)} />)}
+              {gruppen(a.felder).map((g) => (
+                <div key={g[0]!.kennung} className={`gruppe gruppe-${g[0]!.art}`}>
+                  {g.map((f) => <Charakterfeld key={f.kennung} feld={f} werte={felder.werte} onSpeichere={(kennung, wert) => setzeFeld(buchId, id, kennung, wert)} />)}
+                </div>
+              ))}
             </section>
           ))}
         </>

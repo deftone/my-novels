@@ -1,5 +1,6 @@
 import type { Feld } from '../daten/charakterfelder'
 import type { Feldwert } from '../daten/charaktere'
+import { Herzregler } from './Herzregler'
 import { Schreibfeld } from './Schreibfeld'
 import { useEntwurf } from './useEntwurf'
 
@@ -52,34 +53,29 @@ function Ankreuzen({ name, form, wert, onSpeichere }: { name: string; form: 'kre
   )
 }
 
-/** Vorläufig als Auswahlliste, in Schritt 4.3 werden daraus Kreise. */
+/** Fünf Kreise. Antippen füllt bis dorthin, derselbe Kreis noch einmal leert. */
 function Bewertung({ name, wert, onSpeichere }: { name: string; wert: number | null; onSpeichere: Speichere }) {
   const e = useEntwurf<number | null>(wert, onSpeichere, 0)
   return (
-    <>
-      <label className="bewertung">{name}
-        <select value={e.wert ?? ''} onChange={(k) => e.aendere(k.target.value ? Number(k.target.value) : null)}>
-          <option value="">–</option>
-          {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} von 5</option>)}
-        </select>
-      </label>
+    <div className="bewertung" role="group" aria-label={`${name}: ${e.wert === null ? 'nicht ausgefüllt' : `${e.wert} von 5`}`}>
+      <span aria-hidden="true">{name}</span>
+      <div className="kreise">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" className={n <= (e.wert ?? 0) ? 'voll' : undefined} aria-label={`${n} von 5`} aria-pressed={n === e.wert}
+            onClick={() => e.aendere(n === e.wert ? null : n)} />
+        ))}
+      </div>
       <Fehler text={e.fehler} />
-    </>
+    </div>
   )
 }
 
-/** Vorläufig als einfacher Schieber, in Schritt 4.3 wird daraus das Herz. `null` heißt nicht ausgefüllt, 50 bewusst die Mitte. */
 function Regler({ links, rechts, wert, onSpeichere }: { links: string; rechts: string; wert: number | null; onSpeichere: Speichere }) {
-  const e = useEntwurf<number | null>(wert, onSpeichere, 400)
+  const e = useEntwurf<number | null>(wert, onSpeichere, 0)
   return (
-    <div className="regler">
-      <span>{links}</span><span>{rechts}</span>
-      <input
-        type="range" min={0} max={100} value={e.wert ?? 50} className={e.wert === null ? 'leer' : undefined} aria-label={`${links} bis ${rechts}`}
-        aria-valuetext={e.wert === null ? 'nicht ausgefüllt' : undefined} onChange={(k) => e.aendere(Number(k.target.value))}
-      />
-      <button type="button" className="zurueckstellen" disabled={e.wert === null} aria-label={`${links} bis ${rechts} leeren`} onClick={() => e.aendere(null)}>Leeren</button>
+    <>
+      <Herzregler links={links} rechts={rechts} wert={e.wert} onAendern={e.aendere} />
       <Fehler text={e.fehler} />
-    </div>
+    </>
   )
 }

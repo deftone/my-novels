@@ -109,3 +109,14 @@ export const ABSCHNITTE: Abschnitt[] = [
   },
   { kennung: 'notizen', name: 'Notizen', felder: [{ art: 'text', kennung: 'notizen.text', name: 'Notizen', gross: true }] },
 ]
+
+/** Fasst aufeinanderfolgende Felder derselben Art zusammen, damit sie als Block angeordnet werden können. */
+export function gruppen(felder: Feld[]): Feld[][] {
+  const ergebnis: Feld[][] = []
+  for (const feld of felder) {
+    const letzte = ergebnis.at(-1)
+    if (letzte?.[0]?.art === feld.art) letzte.push(feld)
+    else ergebnis.push([feld])
+  }
+  return ergebnis
+}

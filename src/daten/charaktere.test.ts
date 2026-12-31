@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import { legeBuchAn, loescheBuch } from './buecher'
 import { benenneCharakterUm, hatListenbild, hatPortrait, ladeCharaktere, ladeFelder, legeCharakterAn, loescheCharakter, setzeFeld, setzeListenbild, setzePortrait, verschiebeCharakter } from './charaktere'
-import { ABSCHNITTE } from './charakterfelder'
+import { ABSCHNITTE, gruppen } from './charakterfelder'
 import { AppDatenbank } from './db'
 import { bereiteVor, speichereNeuenSchluessel, type Vorbereitung } from './schluessel'
 import { legeAb } from './tresor'
@@ -54,6 +54,11 @@ it('hat für jedes Feld eine eigene Kennung mit dem Abschnitt davor', () => {
   expect(new Set(kennungen).size).toBe(kennungen.length)
   expect(kennungen.filter((k) => k.endsWith('.glueck'))).toHaveLength(3)
   expect(ABSCHNITTE.map((a) => a.felder.length)).toEqual([6, 7, 18, 23, 16, 6, 12, 1])
+})
+
+it('fasst gleiche Felder zusammen, ohne eines zu verlieren oder umzusortieren', () => {
+  for (const { felder } of ABSCHNITTE) expect(gruppen(felder).flat()).toEqual(felder)
+  expect(gruppen(ABSCHNITTE.find((a) => a.kennung === 'geist')!.felder).map((g) => [g[0]!.art, g.length])).toEqual([['auswahl', 8], ['regler', 9], ['auswahl', 6]])
 })
 
 it('speichert alle Arten von Werten, unterscheidet Mitte von leer und lässt sich leeren', async () => {
