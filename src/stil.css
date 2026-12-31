@@ -4,6 +4,10 @@
   --grund: light-dark(#f6f6f9, #15161c);
   --text: light-dark(#20212b, #ececf2);
   --leise: light-dark(#5b5d6e, #a9abbb);
+  --flaeche: light-dark(#ffffff, #20212b);
+  --linie: light-dark(#d9d9e3, #3a3b49);
+  --akzent: light-dark(#4a3f8f, #b9b0f0);
+  --auf-akzent: light-dark(#ffffff, #1d1740);
   font: 1.0625rem/1.5 system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -14,3 +18,10 @@ main { padding: calc(1rem + env(safe-area-inset-top)) calc(1.25rem + env(safe-ar
 h1 { font-size: 1.9rem; line-height: 1.2; margin: .5rem 0 1rem; }
 p { margin: 0 0 1rem; }
 .leise { color: var(--leise); }
+
+button { font: inherit; font-weight: 600; min-height: 3rem; padding: 0 1rem; border: 0; border-radius: .6rem; background: var(--akzent); color: var(--auf-akzent); cursor: pointer; }
+.zweit { background: transparent; color: var(--text); border: 1px solid var(--linie); }
+:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+
+.hinweis { position: fixed; inset: auto 0 calc(.75rem + env(safe-area-inset-bottom)); max-width: 38rem; margin: 0 auto; width: calc(100% - 1.5rem); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; padding: .75rem 1rem; background: var(--flaeche); border: 1px solid var(--linie); border-radius: .75rem; }
+.hinweis span { flex: 1 1 100%; }
