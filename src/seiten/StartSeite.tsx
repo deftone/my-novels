@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import {
-  benenneBuchUm, entferneTitelbild, hatTitelbild, ladeBuecher, ladeTitelbild, legeBuchAn, loescheBuch, setzeTitelbild, verschiebeBuch,
+  benenneBuchUm, entferneTitelbild, hatTitelbild, ladeBuecher, ladeTitelbild, legeBuchAn, loescheBuch, setzeTitelbild, setzeTitelbildausschnitt, verschiebeBuch,
 } from '../daten/buecher'
 import { BildListe, type Sammlung } from '../komponenten/BildListe'
 import { Symbol } from '../komponenten/Symbol'
@@ -41,6 +41,7 @@ const BUECHER: Sammlung = {
   ladeBild: (id) => ladeTitelbild(id),
   hatBild: (id) => hatTitelbild(id),
   setzeBild: (id, bild) => setzeTitelbild(id, bild),
+  setzeAusschnitt: (id, bildId, a) => setzeTitelbildausschnitt(id, bildId, a),
   entferneBild: (id) => entferneTitelbild(id),
   adresse: (id) => `/buch/${id}/gliederung`,
 }

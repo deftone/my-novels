@@ -78,11 +78,21 @@ h2, .untertitel, .tesa { width: fit-content; background: var(--klebestreifen); t
 .hinweis { z-index: 1; }
 .bild.buch { height: 5rem; border-radius: .35rem; }
 .bild.charakter { height: 3.75rem; border-radius: 50%; }
-img.bild { object-fit: cover; border: 1.5px solid var(--text); background: var(--klebestreifen); }
+/* Der Rahmen schneidet ab, das Bild darin liegt an der gewählten Stelle. */
+.foto { position: relative; display: block; box-sizing: border-box; overflow: hidden; border: 1.5px solid var(--text); background: var(--klebestreifen); }
+.foto img { position: absolute; display: block; max-width: none; object-fit: cover; }
 
 .bildwahl { display: flex; align-items: center; gap: 1rem; margin: 1rem 0; }
 .bildwahl .buch { width: 5.25rem; height: 7rem; }
 .bildwahl .charakter { width: 6rem; height: 6rem; }
+.ausschnittwahl .buch { width: 7.5rem; height: 10rem; }
+.ausschnittwahl .charakter { width: 8.5rem; height: 8.5rem; }
+.ausschnittwahl .portrait { width: 11.9rem; height: 14rem; }
+/* Hier gehört jede Bewegung dem Bild, der Browser soll weder rollen noch die Seite vergrößern. */
+.ausschnittflaeche { flex: none; margin: 0 auto; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ausschnittflaeche img { pointer-events: none; }
+.groesse { display: flex; align-items: center; gap: .75rem; }
+.groesse input { padding: 0; border: 0; background: none; accent-color: var(--text); }
 .bildknoepfe { flex: 1; display: grid; gap: .5rem; }
 .knopf.zweit { justify-content: center; background: transparent; color: var(--text); }
 /* Das Dateifeld bleibt per Tastatur erreichbar, sichtbar ist nur der Knopf darum. */
@@ -142,7 +152,7 @@ main:has(.leiste) .fuss { bottom: calc(3.9rem + env(safe-area-inset-bottom)); pa
 /* Charakterseite nach der Vorlage. */
 .portraitbereich { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .bild.portrait { display: block; width: 8.5rem; height: 10rem; }
-img.bild.portrait { border-radius: .1rem; }
+.foto.portrait { border-radius: .1rem; }
 /* Ungleiche Ecken wirken wie von Hand gezogen. */
 .abschnitt { position: relative; margin-top: 2.25rem; padding: 1.6rem 1rem 1rem; border: 1.75px solid var(--text); border-radius: 1.5rem 1.1rem 1.6rem 1rem / 1.1rem 1.6rem 1rem 1.5rem; }
 .abschnitt-kopf { padding-top: 1rem; border-style: dashed; }
@@ -212,6 +222,7 @@ img.bild.portrait { border-radius: .1rem; }
 /* Übersicht eines Charakters, nur zum Lesen. */
 .rechts { margin-left: auto; margin-right: -.75rem; }
 .vorstellung { display: flex; align-items: center; gap: 1rem; }
+.vorstellung + .leise { margin-top: 1.25rem; }
 .charaktername { flex: 1; min-width: 0; margin: 0; font: 700 2.3rem/1.05 var(--handschrift); overflow-wrap: anywhere; }
 .angabe + .angabe { margin-top: .6rem; }
 .angabe .beschriftung { font-weight: 600; }

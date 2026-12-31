@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
+import { alsStil, MITTE, type Ausschnitt } from '../daten/ausschnitt'
 import type { Bildstand } from '../daten/tresor'
 
 /** Bücher sind hochkant, Charaktere in der Liste rund, auf ihrer Seite groß. */
@@ -10,13 +11,15 @@ export function GespeichertesBild({ id, form, lade }: { id: string; form: Form; 
   const stand = useLiveQuery(async () => (await lade(id)) ?? null, [id])
   // Noch nicht geantwortet: Platz freihalten, damit der Platzhalter nicht kurz aufblitzt.
   if (stand === undefined) return <div className={`bild ${form}`} />
-  return <Bild form={form} schluessel={stand?.id} bild={stand && 'bild' in stand ? stand.bild : undefined} />
+  const da = stand && 'bild' in stand ? stand : undefined
+  return <Bild form={form} schluessel={stand?.id} bild={da?.bild} ausschnitt={da?.ausschnitt} />
 }
 
 /** Ändert sich der Schlüssel nicht, bleibt das angezeigte Bild stehen. */
-export function Bild({ bild, form, schluessel }: { bild: Blob | undefined; form: Form; schluessel?: string }) {
+export function Bild({ bild, form, schluessel, ausschnitt = MITTE }: { bild: Blob | undefined; form: Form; schluessel?: string; ausschnitt?: Ausschnitt }) {
   const adresse = useBildadresse(bild, schluessel)
-  return adresse ? <img className={`bild ${form}`} src={adresse} alt="" /> : form === 'buch' ? <Buch /> : <Charakter form={form} />
+  if (adresse) return <span className={`bild foto ${form}`}><img src={adresse} alt="" draggable={false} style={alsStil(ausschnitt)} /></span>
+  return form === 'buch' ? <Buch /> : <Charakter form={form} />
 }
 
 /** Macht aus Bilddaten eine Adresse für <img> und gibt sie danach wieder frei. */

@@ -1,3 +1,4 @@
+import type { Ausschnitt } from './ausschnitt'
 import { db, type AppDatenbank, type VerschlossenerInhalt } from './db'
 import { VerstaendlicherFehler } from './fehler'
 import { nacheinander } from './nacheinander'
@@ -111,10 +112,10 @@ export async function entferneMitAllem(id: string, pfad: string, datenbank: AppD
 
 // --- Bilder ---
 
-export type Bildstand = { id: string; bild: Blob } | { id: string; fehlt: string }
+export type Bildstand = { id: string; bild: Blob; ausschnitt?: Ausschnitt } | { id: string; fehlt: string }
 
-/** Legt ein Bild ab und entfernt das bisherige an derselben Stelle. */
-export async function ersetzeBild(gehoertZu: string, bild: Blob, datenbank: AppDatenbank = db): Promise<void> {
+/** Legt ein Bild ab und entfernt das bisherige an derselben Stelle. Ergibt die ID des neuen Bildes. */
+export async function ersetzeBild(gehoertZu: string, bild: Blob, datenbank: AppDatenbank = db): Promise<string> {
   const { schluessel, satzId } = await holeSchluessel(datenbank)
   const id = crypto.randomUUID()
   const geheim = alsBytes(await verschluesseleBytes(schluessel, new Uint8Array(await bild.arrayBuffer()), { tabelle: BILDER, id }))
@@ -123,6 +124,38 @@ export async function ersetzeBild(gehoertZu: string, bild: Blob, datenbank: AppD
     await datenbank.bilder.add({ id, gehoertZu, angelegtAm: new Date().toISOString(), satzId, geheim })
     await datenbank.bilder.bulkDelete(alte)
   })
+  return id
+}
+
+/** Gilt nur für genau dieses Bild. Nach einem Bildwechsel zählt ein alter Ausschnitt deshalb nicht mehr. */
+interface Ausschnittsatz extends Ausschnitt {
+  bildId: string
+  geaendert: number
+}
+
+/** Beginnt mit der Stelle des Bildes, damit der Ausschnitt mit dem Buch oder Charakter gelöscht wird. */
+const ausschnittstelle = (gehoertZu: string) => `${gehoertZu}/ausschnitt`
+
+/** Speichert, welcher Teil des Bildes zu sehen ist. Das Bild selbst wird dafür nicht noch einmal übertragen. */
+export function setzeAusschnitt(gehoertZu: string, bildId: string, { x, y, zoom }: Ausschnitt, datenbank: AppDatenbank = db): Promise<void> {
+  const stelle = ausschnittstelle(gehoertZu)
+  // Nacheinander, sonst legten zwei schnelle Änderungen zwei Datensätze an.
+  return nacheinander(stelle, async () => {
+    if (!(await datenbank.bilder.where({ gehoertZu }).primaryKeys()).includes(bildId)) {
+      throw new VerstaendlicherFehler('Dieses Bild gibt es nicht mehr. Vielleicht wurde es auf einem anderen Gerät geändert.')
+    }
+    const neu = { bildId, x, y, zoom }
+    const vorhanden = (await lies<Ausschnittsatz>(stelle, datenbank)).find((s) => s.lesbar)
+    if (vorhanden) await aendere<Ausschnittsatz>(vorhanden.id, (s) => ({ ...s, ...neu, geaendert: Math.max(Date.now(), s.geaendert + 1) }), datenbank)
+    else await legeAb(stelle, { ...neu, geaendert: Date.now() } satisfies Ausschnittsatz, datenbank)
+  })
+}
+
+/** Haben zwei Geräte offline je einen angelegt, gilt der zuletzt geänderte. */
+async function ladeAusschnitt(gehoertZu: string, bildId: string, datenbank: AppDatenbank): Promise<Ausschnitt | undefined> {
+  const passende = (await lies<Ausschnittsatz>(ausschnittstelle(gehoertZu), datenbank)).flatMap((s) => s.lesbar && s.wert.bildId === bildId ? [s.wert] : [])
+  const wert = passende.sort((a, b) => b.geaendert - a.geaendert)[0]
+  return wert && { x: wert.x, y: wert.y, zoom: wert.zoom }
 }
 
 export async function entferneBild(gehoertZu: string, datenbank: AppDatenbank = db): Promise<void> {
@@ -153,8 +186,10 @@ export async function ladeBild(gehoertZu: string, datenbank: AppDatenbank = db):
     if (!satz) return undefined
     id = satz.id
     if (!(satz.geheim instanceof Uint8Array)) return { id, fehlt: 'Das Bild ist noch unterwegs.' }
+    // Vor dem Entschlüsseln lesen: Danach bemerkt useLiveQuery nicht mehr, welche Daten zur Anzeige gehören.
+    const ausschnitt = await ladeAusschnitt(gehoertZu, id, datenbank)
     const bytes = await entschluesseleBytes(geraet.schluessel, ausBytes(satz.geheim), { tabelle: BILDER, id })
-    return { id, bild: new Blob([bytes], { type: 'image/jpeg' }) }
+    return { id, bild: new Blob([bytes], { type: 'image/jpeg' }), ausschnitt }
   } catch (fehler) {
     return { id, fehlt: fehler instanceof EntschluesselungsFehler ? fehler.message : 'Das Bild ist noch unterwegs.' }
   }

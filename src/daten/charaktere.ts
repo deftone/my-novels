@@ -1,7 +1,8 @@
+import type { Ausschnitt } from './ausschnitt'
 import { db, type AppDatenbank } from './db'
 import { VerstaendlicherFehler } from './fehler'
 import { nacheinander } from './nacheinander'
-import { aendere, entferneBild, entferneMitAllem, ersetzeBild, gibtEs, hatBild, ladeBild, legeAb, lies, verschiebe, type Bildstand, type Inhalt } from './tresor'
+import { aendere, entferneBild, entferneMitAllem, ersetzeBild, gibtEs, hatBild, ladeBild, legeAb, lies, setzeAusschnitt, verschiebe, type Bildstand, type Inhalt } from './tresor'
 
 export interface Charakter {
   /** Darf leer sein, die Liste zeigt dann „Ohne Namen“. */
@@ -32,7 +33,8 @@ export const loescheCharakter = (buchId: string, id: string, datenbank: AppDaten
 
 export const ladeListenbild = (buchId: string, id: string, datenbank: AppDatenbank = db): Promise<Bildstand | undefined> => ladeBild(stelle(buchId, id), datenbank)
 export const hatListenbild = (buchId: string, id: string, datenbank: AppDatenbank = db): Promise<boolean> => hatBild(stelle(buchId, id), datenbank)
-export const setzeListenbild = (buchId: string, id: string, bild: Blob, datenbank: AppDatenbank = db): Promise<void> => ersetzeBild(stelle(buchId, id), bild, datenbank)
+export const setzeListenbild = (buchId: string, id: string, bild: Blob, datenbank: AppDatenbank = db): Promise<string> => ersetzeBild(stelle(buchId, id), bild, datenbank)
+export const setzeListenbildausschnitt = (buchId: string, id: string, bildId: string, a: Ausschnitt, datenbank: AppDatenbank = db): Promise<void> => setzeAusschnitt(stelle(buchId, id), bildId, a, datenbank)
 export const entferneListenbild = (buchId: string, id: string, datenbank: AppDatenbank = db): Promise<void> => entferneBild(stelle(buchId, id), datenbank)
 
 // --- Charakterseite ---
@@ -40,7 +42,8 @@ export const entferneListenbild = (buchId: string, id: string, datenbank: AppDat
 const portraitstelle = (buchId: string, id: string) => `${pfad(buchId, id)}/portrait`
 export const ladePortrait = (buchId: string, id: string, datenbank: AppDatenbank = db): Promise<Bildstand | undefined> => ladeBild(portraitstelle(buchId, id), datenbank)
 export const hatPortrait = (buchId: string, id: string, datenbank: AppDatenbank = db): Promise<boolean> => hatBild(portraitstelle(buchId, id), datenbank)
-export const setzePortrait = (buchId: string, id: string, bild: Blob, datenbank: AppDatenbank = db): Promise<void> => ersetzeBild(portraitstelle(buchId, id), bild, datenbank)
+export const setzePortrait = (buchId: string, id: string, bild: Blob, datenbank: AppDatenbank = db): Promise<string> => ersetzeBild(portraitstelle(buchId, id), bild, datenbank)
+export const setzePortraitausschnitt = (buchId: string, id: string, bildId: string, a: Ausschnitt, datenbank: AppDatenbank = db): Promise<void> => setzeAusschnitt(portraitstelle(buchId, id), bildId, a, datenbank)
 export const entfernePortrait = (buchId: string, id: string, datenbank: AppDatenbank = db): Promise<void> => entferneBild(portraitstelle(buchId, id), datenbank)
 
 /** `null` heißt nicht ausgefüllt. */

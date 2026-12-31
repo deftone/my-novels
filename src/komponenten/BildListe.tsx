@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import type { Ausschnitt } from '../daten/ausschnitt'
 import type { Bildstand } from '../daten/tresor'
 import { GespeichertesBild, type Form } from './Bild'
 import { BildDialog } from './BildDialog'
@@ -23,7 +24,9 @@ export interface Sammlung {
   loesche: (id: string) => Promise<void>
   ladeBild: (id: string) => Promise<Bildstand | undefined>
   hatBild: (id: string) => Promise<boolean>
-  setzeBild: (id: string, bild: Blob) => Promise<void>
+  /** Ergibt die ID des neuen Bildes. */
+  setzeBild: (id: string, bild: Blob) => Promise<string>
+  setzeAusschnitt: (id: string, bildId: string, ausschnitt: Ausschnitt) => Promise<void>
   entferneBild: (id: string) => Promise<void>
   /** Seite, die beim Antippen aufgeht. */
   adresse: (id: string) => string

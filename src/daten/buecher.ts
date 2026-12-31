@@ -1,6 +1,7 @@
+import type { Ausschnitt } from './ausschnitt'
 import { db, type AppDatenbank } from './db'
 import { VerstaendlicherFehler } from './fehler'
-import { aendere, entferneBild, entferneMitAllem, ersetzeBild, hatBild, ladeBild, legeAb, lies, verschiebe, type Bildstand, type Inhalt } from './tresor'
+import { aendere, entferneBild, entferneMitAllem, ersetzeBild, hatBild, ladeBild, legeAb, lies, setzeAusschnitt, verschiebe, type Bildstand, type Inhalt } from './tresor'
 
 export interface Buch {
   titel: string
@@ -36,7 +37,8 @@ const stelle = (buchId: string) => `${buchId}/titelbild`
 
 export const ladeTitelbild = (buchId: string, datenbank: AppDatenbank = db): Promise<Bildstand | undefined> => ladeBild(stelle(buchId), datenbank)
 export const hatTitelbild = (buchId: string, datenbank: AppDatenbank = db): Promise<boolean> => hatBild(stelle(buchId), datenbank)
-export const setzeTitelbild = (buchId: string, bild: Blob, datenbank: AppDatenbank = db): Promise<void> => ersetzeBild(stelle(buchId), bild, datenbank)
+export const setzeTitelbild = (buchId: string, bild: Blob, datenbank: AppDatenbank = db): Promise<string> => ersetzeBild(stelle(buchId), bild, datenbank)
+export const setzeTitelbildausschnitt = (buchId: string, bildId: string, a: Ausschnitt, datenbank: AppDatenbank = db): Promise<void> => setzeAusschnitt(stelle(buchId), bildId, a, datenbank)
 export const entferneTitelbild = (buchId: string, datenbank: AppDatenbank = db): Promise<void> => entferneBild(stelle(buchId), datenbank)
 
 function pruefeTitel(titel: string): string {

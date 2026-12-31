@@ -1,6 +1,9 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { MITTE, type Ausschnitt } from '../daten/ausschnitt'
 import { verkleinereBild } from '../daten/foto'
-import { Bild, GespeichertesBild } from './Bild'
+import { Ausschnittwahl } from './Ausschnittwahl'
+import { Bild } from './Bild'
 import { OHNE_NAMEN, type Sammlung } from './BildListe'
 import { Dialog } from './Dialog'
 import { useVersuch } from './useVersuch'
@@ -19,8 +22,17 @@ export function BildDialog({ sammlung, vorhanden, hatBild = false, onSchliessen 
   const [name, setName] = useState(vorhanden?.name ?? '')
   /** undefined: unverändert, null: entfernen */
   const [neuesBild, setNeuesBild] = useState<Blob | null>()
+  /** undefined: unverändert */
+  const [ausschnitt, setAusschnitt] = useState<Ausschnitt>()
+  const stand = useLiveQuery(async () => (vorhanden && await sammlung.ladeBild(vorhanden.id)) ?? null, [vorhanden?.id])
+  const gespeichert = stand && 'bild' in stand ? stand : undefined
   // Bleibt gemerkt, falls nach dem Anlegen nur das Bild scheitert. Sonst entstünde beim nächsten Versuch ein zweiter Eintrag.
   const [angelegteId, setAngelegteId] = useState(vorhanden?.id)
+
+  function setzeNeuesBild(bild: Blob | null | undefined) {
+    setNeuesBild(bild)
+    setAusschnitt(undefined)
+  }
 
   const [fragtNach, setFragtNach] = useState(false)
 
@@ -29,7 +41,7 @@ export function BildDialog({ sammlung, vorhanden, hatBild = false, onSchliessen 
     const datei = feld.files?.[0]
     if (!datei) return
     void versuche(async () => {
-      setNeuesBild(await verkleinereBild(datei))
+      setzeNeuesBild(await verkleinereBild(datei))
       // Damit sich dasselbe Bild noch einmal wählen lässt.
       feld.value = ''
     })
@@ -43,8 +55,9 @@ export function BildDialog({ sammlung, vorhanden, hatBild = false, onSchliessen 
         id = await sammlung.legeAn(name)
         setAngelegteId(id)
       } else if (name.trim() !== vorhanden?.name) await sammlung.benenneUm(id, name)
-      if (neuesBild) await sammlung.setzeBild(id, neuesBild)
-      else if (neuesBild === null) await sammlung.entferneBild(id)
+      if (neuesBild === null) await sammlung.entferneBild(id)
+      const bildId = neuesBild ? await sammlung.setzeBild(id, neuesBild) : neuesBild === undefined ? gespeichert?.id : undefined
+      if (bildId && ausschnitt) await sammlung.setzeAusschnitt(id, bildId, ausschnitt)
       onSchliessen()
     })
   }
@@ -62,20 +75,25 @@ export function BildDialog({ sammlung, vorhanden, hatBild = false, onSchliessen 
     )
   }
 
+  const bild = neuesBild === undefined ? gespeichert?.bild : neuesBild ?? undefined
   const zeigtBild = neuesBild !== undefined ? neuesBild !== null : hatBild
+  const knoepfe = (
+    <div className="bildknoepfe">
+      <label className="knopf zweit">
+        {zeigtBild ? 'Anderes Bild' : 'Bild auswählen'}
+        <input type="file" accept="image/*" disabled={laeuft} onChange={waehle} />
+      </label>
+      {zeigtBild && <button type="button" className="zweit" disabled={laeuft} onClick={() => setzeNeuesBild(hatBild ? null : undefined)}>Bild entfernen</button>}
+    </div>
+  )
   return (
     <Dialog key="aendern" titel={vorhanden ? worte.aendern : worte.neu} onSchliessen={onSchliessen}>
       <form onSubmit={speichern}>
-        <div className="bildwahl">
-          {neuesBild === undefined && vorhanden ? <GespeichertesBild id={vorhanden.id} form={form} lade={sammlung.ladeBild} /> : <Bild form={form} bild={neuesBild ?? undefined} />}
-          <div className="bildknoepfe">
-            <label className="knopf zweit">
-              {zeigtBild ? 'Anderes Bild' : 'Bild auswählen'}
-              <input type="file" accept="image/*" disabled={laeuft} onChange={waehle} />
-            </label>
-            {zeigtBild && <button type="button" className="zweit" disabled={laeuft} onClick={() => setNeuesBild(hatBild ? null : undefined)}>Bild entfernen</button>}
-          </div>
-        </div>
+        {bild ? (
+          <Ausschnittwahl form={form} bild={bild} schluessel={neuesBild ? undefined : gespeichert?.id} wert={ausschnitt ?? (neuesBild ? undefined : gespeichert?.ausschnitt) ?? MITTE} onAendern={setAusschnitt}>
+            {knoepfe}
+          </Ausschnittwahl>
+        ) : <div className="bildwahl"><Bild form={form} bild={undefined} />{knoepfe}</div>}
         <label className="feld">{worte.feld}
           <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" autoFocus={!vorhanden} enterKeyHint="done" />
         </label>

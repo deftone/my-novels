@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import {
-  benenneCharakterUm, entferneListenbild, hatListenbild, ladeCharaktere, ladeListenbild, legeCharakterAn, loescheCharakter, setzeListenbild, verschiebeCharakter,
+  benenneCharakterUm, entferneListenbild, hatListenbild, ladeCharaktere, ladeListenbild, legeCharakterAn, loescheCharakter, setzeListenbild, setzeListenbildausschnitt, verschiebeCharakter,
 } from '../daten/charaktere'
 import { BildListe, type Sammlung } from './BildListe'
 
@@ -24,6 +24,7 @@ const charaktereVon = (buchId: string): Sammlung => ({
   ladeBild: (id) => ladeListenbild(buchId, id),
   hatBild: (id) => hatListenbild(buchId, id),
   setzeBild: (id, bild) => setzeListenbild(buchId, id, bild),
+  setzeAusschnitt: (id, bildId, a) => setzeListenbildausschnitt(buchId, id, bildId, a),
   entferneBild: (id) => entferneListenbild(buchId, id),
   adresse: (id) => `/buch/${buchId}/charaktere/${id}`,
 })

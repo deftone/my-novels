@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto'
-import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
+import { liveQuery } from 'dexie'
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { AppDatenbank } from './db'
 import { bereiteVor, speichereNeuenSchluessel, type Vorbereitung } from './schluessel'
-import { aendere, entferneMitAllem, entferneBild, ersetzeBild, hatBild, ladeBild, legeAb, lies, STUECK_ZEICHEN } from './tresor'
+import { aendere, entferneBild, entferneMitAllem, ersetzeBild, hatBild, ladeBild, legeAb, lies, setzeAusschnitt, STUECK_ZEICHEN } from './tresor'
 
 let vorbereitet: Vorbereitung
 let datenbank: AppDatenbank
@@ -112,6 +113,36 @@ it('ersetzt ein Bild, ohne das alte oder fremde liegen zu lassen oder zu lösche
   await entferneBild('b1/titelbild', datenbank)
   expect(await bildBytes('b1/titelbild')).toBeUndefined()
   expect(await bildBytes('b2/titelbild')).toEqual([9])
+})
+
+it('merkt sich den Ausschnitt nur für genau dieses Bild und überträgt das Bild dafür nicht neu', async () => {
+  const lade = async () => { const s = await ladeBild('b1/titelbild', datenbank); return s && 'bild' in s ? s.ausschnitt : s }
+  const erstes = await ersetzeBild('b1/titelbild', alsBild(1), datenbank)
+  expect(await lade()).toBeUndefined()
+  const vorher = await datenbank.bilder.toArray()
+  await Promise.all([setzeAusschnitt('b1/titelbild', erstes, { x: 0.1, y: 0.2, zoom: 2 }, datenbank), setzeAusschnitt('b1/titelbild', erstes, { x: 0.7, y: 1, zoom: 3 }, datenbank)])
+  expect(await lade()).toEqual({ x: 0.7, y: 1, zoom: 3 })
+  expect(await datenbank.bilder.toArray()).toEqual(vorher)
+  const saetze = await datenbank.inhalte.toArray()
+  expect(saetze).toHaveLength(1)
+  expect(Object.keys(saetze[0]!).sort()).toEqual(['angelegtAm', 'geheim', 'gehoertZu', 'id', 'reihenfolge', 'satzId'])
+  await ersetzeBild('b1/titelbild', alsBild(2), datenbank)
+  expect(await lade()).toBeUndefined()
+  await expect(setzeAusschnitt('b1/titelbild', erstes, { x: 0, y: 0, zoom: 1 }, datenbank)).rejects.toThrow('gibt es nicht mehr')
+  await entferneMitAllem('b1', 'b1', datenbank)
+  expect(await datenbank.inhalte.count() + await datenbank.bilder.count()).toBe(0)
+})
+
+it('meldet einen neuen Ausschnitt sofort an die offene Seite', async () => {
+  const id = await ersetzeBild('b1/titelbild', alsBild(1), datenbank)
+  const gesehen: (number | undefined)[] = []
+  const beobachtung = liveQuery(() => ladeBild('b1/titelbild', datenbank)).subscribe((s) => { gesehen.push(s && 'bild' in s ? s.ausschnitt?.zoom : -1) })
+  await vi.waitFor(() => expect(gesehen).toEqual([undefined]))
+  await setzeAusschnitt('b1/titelbild', id, { x: 0, y: 0, zoom: 2 }, datenbank)
+  await vi.waitFor(() => expect(gesehen.at(-1)).toBe(2))
+  await setzeAusschnitt('b1/titelbild', id, { x: 0, y: 0, zoom: 3 }, datenbank)
+  await vi.waitFor(() => expect(gesehen.at(-1)).toBe(3))
+  beobachtung.unsubscribe()
 })
 
 it('speichert Bilder verschlüsselt', async () => {
