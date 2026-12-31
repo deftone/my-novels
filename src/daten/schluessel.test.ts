@@ -92,9 +92,8 @@ it('bietet vor dem Abgleich nie ein neues Geheimwort an', () => {
 
 it('wertet nur eindeutige Antworten des Servers als „kein Schlüssel“', () => {
   expect(werteAntwortAus(200, '[]')).toBe(false)
-  expect(werteAntwortAus(422, "Primary key for table 'schluesselpakete' not known. Please let a client sync")).toBe(false)
   expect(werteAntwortAus(200, '[{"id":"x"}]')).toBe(true)
-  for (const [status, text] of [[401, 'Not authenticated'], [500, ''], [200, '{}'], [200, '<html>'], [422, 'anderes']] as const) {
+  for (const [status, text] of [[401, 'Not authenticated'], [500, ''], [200, '{}'], [200, '<html>'], [422, "Primary key for table 'schluesselpakete' not known."]] as const) {
     expect(() => werteAntwortAus(status, text)).toThrow('unerwartet')
   }
 })

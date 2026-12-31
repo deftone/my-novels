@@ -115,10 +115,11 @@ const dexieCloudServer: Server = {
   },
 }
 
-/** Nur eine eindeutige Antwort zählt als „nein“. Alles andere bricht das Anlegen ab. */
+/**
+ * Nur eine eindeutige Antwort zählt als „nein“. Alles andere bricht das Anlegen ab.
+ * Auch „Tabelle unbekannt“ (422) ist nicht eindeutig: Der Server meldet das noch, wenn schon Daten darin liegen.
+ */
 export function werteAntwortAus(status: number, text: string): boolean {
-  // Kennt der Server die Tabelle noch nicht, kann darin auch nichts stehen.
-  if (status === 422 && text.startsWith("Primary key for table 'schluesselpakete' not known")) return false
   if (status === 200) {
     try {
       const liste: unknown = JSON.parse(text)
