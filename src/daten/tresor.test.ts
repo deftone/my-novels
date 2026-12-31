@@ -56,7 +56,7 @@ it('zeigt Unlesbares als unlesbar, ohne es zu verändern oder andere zu stören'
 it('löscht nur den gewählten Inhalt', async () => {
   const id = await legeAb('a', 'eins', datenbank)
   await legeAb('a', 'zwei', datenbank)
-  await entferneMitAllem(id, datenbank)
+  await entferneMitAllem(id, id, datenbank)
   expect(await werte('a')).toEqual(['zwei'])
 })
 

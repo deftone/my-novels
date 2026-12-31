@@ -29,7 +29,7 @@ export async function benenneBuchUm(id: string, titel: string, datenbank: AppDat
 export const verschiebeBuch = (id: string, nachId: string | undefined, datenbank: AppDatenbank = db): Promise<void> => verschiebe(LISTE, id, nachId, datenbank)
 
 /** Endgültig, mit allem darin. Alles, was zu einem Buch gehört, braucht deshalb ein `gehoertZu`, das mit „Buch-ID/“ beginnt. */
-export const loescheBuch = (id: string, datenbank: AppDatenbank = db): Promise<void> => entferneMitAllem(id, datenbank)
+export const loescheBuch = (id: string, datenbank: AppDatenbank = db): Promise<void> => entferneMitAllem(id, id, datenbank)
 
 /** Das Bild ist ein eigener Datensatz: Ändert ein Gerät den Titel und ein anderes das Bild, bleibt beides erhalten. */
 const stelle = (buchId: string) => `${buchId}/titelbild`

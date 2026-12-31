@@ -1,10 +1,8 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
 import { Link } from 'react-router'
-import { hatTitelbild, ladeBuecher, verschiebeBuch, type Buch } from '../daten/buecher'
-import { BuchBild } from '../komponenten/BuchBild'
-import { BuchDialog } from '../komponenten/BuchDialog'
-import { SortierbareListe } from '../komponenten/SortierbareListe'
+import {
+  benenneBuchUm, entferneTitelbild, hatTitelbild, ladeBuecher, ladeTitelbild, legeBuchAn, loescheBuch, setzeTitelbild, verschiebeBuch,
+} from '../daten/buecher'
+import { BildListe, type Sammlung } from '../komponenten/BildListe'
 import { Symbol } from '../komponenten/Symbol'
 import { useSchluesselstand } from '../komponenten/useSchluesselstand'
 
@@ -16,7 +14,7 @@ export function StartSeite() {
         <h1>MyNovels</h1>
         <Link to="/einstellungen" className="symbolknopf" aria-label="Einstellungen"><Symbol name="einstellungen" /></Link>
       </header>
-      {stand === 'offen' && <Buecherliste />}
+      {stand === 'offen' && <BildListe sammlung={BUECHER} />}
       {stand && stand !== 'offen' && (
         <section className="kasten">
           <h2>Willkommen!</h2>
@@ -28,38 +26,21 @@ export function StartSeite() {
   )
 }
 
-function Buecherliste() {
-  // Liest neu, sobald sich etwas ändert, auch durch den Abgleich. Bis zur ersten Antwort undefined.
-  const buecher = useLiveQuery(() => ladeBuecher())
-  const [dialog, setDialog] = useState<'neu' | { buch: Buch & { id: string }; hatBild: boolean }>()
-
-  async function oeffne(buch: Buch & { id: string }) {
-    setDialog({ buch, hatBild: await hatTitelbild(buch.id) })
-  }
-
-  if (!buecher) return null
-  return (
-    <>
-      {buecher.length === 0 && <p className="leise">Noch keine Bücher. Womit fängst du an?</p>}
-      <SortierbareListe klasse="buecher" eintraege={buecher} name={(b) => b.lesbar ? b.wert.titel : 'Unlesbares Buch'} onVerschiebe={verschiebeBuch}>
-        {(b) => (
-          <>
-            {b.lesbar ? (
-              <>
-                <Link to={`/buch/${b.id}/gliederung`} className="oeffnen" draggable={false}>
-                  <BuchBild buchId={b.id} />
-                  <span className="titel">{b.wert.titel}</span>
-                </Link>
-                <button type="button" className="symbolknopf" aria-label={`${b.wert.titel} ändern`} onClick={() => void oeffne({ ...b.wert, id: b.id })}><Symbol name="stift" /></button>
-              </>
-            ) : <><BuchBild buchId={b.id} /><span className="fehler">{b.grund}</span></>}
-          </>
-        )}
-      </SortierbareListe>
-      <div className="fuss">
-        <button type="button" onClick={() => setDialog('neu')}>Neues Buch</button>
-      </div>
-      {dialog && <BuchDialog {...(dialog === 'neu' ? {} : dialog)} onSchliessen={() => setDialog(undefined)} />}
-    </>
-  )
+const BUECHER: Sammlung = {
+  schluessel: 'buecher',
+  form: 'buch',
+  worte: {
+    neu: 'Neues Buch', aendern: 'Buch ändern', feld: 'Titel', loeschen: 'Buch löschen', frage: 'Buch wirklich löschen?',
+    folge: 'wird auf allen Geräten gelöscht, mitsamt Gliederung, Charakteren, Ideen und Karten.', leer: 'Noch keine Bücher. Womit fängst du an?',
+  },
+  lade: async () => (await ladeBuecher()).map((b) => b.lesbar ? { id: b.id, name: b.wert.titel } : { id: b.id, grund: b.grund }),
+  legeAn: (titel) => legeBuchAn(titel),
+  benenneUm: (id, titel) => benenneBuchUm(id, titel),
+  verschiebe: (id, nachId) => verschiebeBuch(id, nachId),
+  loesche: (id) => loescheBuch(id),
+  ladeBild: (id) => ladeTitelbild(id),
+  hatBild: (id) => hatTitelbild(id),
+  setzeBild: (id, bild) => setzeTitelbild(id, bild),
+  entferneBild: (id) => entferneTitelbild(id),
+  adresse: (id) => `/buch/${id}/gliederung`,
 }

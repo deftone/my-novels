@@ -60,19 +60,22 @@ dialog h2 { margin-top: 0; }
 h2 { width: fit-content; padding: .1rem .8rem; background: var(--klebestreifen); }
 
 .sortierbar { position: relative; }
-.buecher { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
-.buecher li { display: flex; align-items: center; gap: .75rem; padding: .75rem .25rem .75rem .9rem; background: var(--flaeche); border: 1.5px solid var(--text); border-radius: 1rem; }
-.buecher .titel { flex: 1; min-width: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.buchbild { flex: none; width: 3.75rem; height: 5rem; fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
-.buchbild .flaeche { fill: var(--klebestreifen); }
+.bildliste { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.bildliste li { display: flex; align-items: center; gap: .75rem; padding: .75rem .25rem .75rem .9rem; background: var(--flaeche); border: 1.5px solid var(--text); border-radius: 1rem; }
+.bildliste .titel { flex: 1; min-width: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.bild { flex: none; width: 3.75rem; fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.bild .flaeche { fill: var(--klebestreifen); }
 /* Bleibt unten sichtbar, auch bei langer Liste. */
 .fuss { position: sticky; bottom: 0; padding: 1rem 0 calc(1rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--grund) 1rem); }
 .fuss button { width: 100%; }
 .hinweis { z-index: 1; }
-img.buchbild { object-fit: cover; border: 1.5px solid var(--text); border-radius: .35rem; background: var(--klebestreifen); }
+.bild.buch { height: 5rem; border-radius: .35rem; }
+.bild.charakter { height: 3.75rem; border-radius: 50%; }
+img.bild { object-fit: cover; border: 1.5px solid var(--text); background: var(--klebestreifen); }
 
 .bildwahl { display: flex; align-items: center; gap: 1rem; margin: 1rem 0; }
-.bildwahl .buchbild { width: 5.25rem; height: 7rem; }
+.bildwahl .buch { width: 5.25rem; height: 7rem; }
+.bildwahl .charakter { width: 6rem; height: 6rem; }
 .bildknoepfe { flex: 1; display: grid; gap: .5rem; }
 .knopf.zweit { justify-content: center; background: transparent; color: var(--text); }
 /* Das Dateifeld bleibt per Tastatur erreichbar, sichtbar ist nur der Knopf darum. */
@@ -89,7 +92,7 @@ img.buchbild { object-fit: cover; border: 1.5px solid var(--text); border-radius
 
 /* Bild und Titel zusammen öffnen das Buch. */
 .oeffnen { flex: 1; min-width: 0; display: flex; align-items: center; gap: .75rem; color: inherit; text-decoration: none; border-radius: .5rem; -webkit-touch-callout: none; }
-.oeffnen:active { opacity: .6; }
+a.oeffnen:active { opacity: .6; }
 .buchtitel { min-width: 0; font-size: 1.5rem; overflow-wrap: anywhere; }
 .ersteUeberschrift { margin-top: 0; }
 
@@ -126,4 +129,5 @@ main:has(.leiste) .fuss { bottom: calc(3.9rem + env(safe-area-inset-bottom)); pa
 .eintraege .symbolknopf { width: 2.75rem; color: var(--leise); }
 .eintraege .symbol { width: 1.35rem; height: 1.35rem; }
 .eintraege .gezogen { border-color: var(--text); }
-.punkt::before { content: ''; width: .55rem; height: .55rem; border-radius: 50%; background: var(--text); }
+/* Ideen haben keinen Haken, bei nur einer Idee fehlt auch der Griff. */
+.eintraege .schreibfeld:first-child { padding-left: .9rem; }

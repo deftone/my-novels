@@ -28,4 +28,4 @@ export const setzeErledigt = (id: string, erledigt: boolean, datenbank: AppDaten
 export const verschiebeEintrag = (buchId: string, bereich: Bereich, id: string, nachId: string | undefined, datenbank: AppDatenbank = db): Promise<void> =>
   verschiebe(liste(buchId, bereich), id, nachId, datenbank)
 
-export const loescheEintrag = (id: string, datenbank: AppDatenbank = db): Promise<void> => entferneMitAllem(id, datenbank)
+export const loescheEintrag = (id: string, datenbank: AppDatenbank = db): Promise<void> => entferneMitAllem(id, id, datenbank)

@@ -39,7 +39,7 @@ export function EintragListe({ buchId, bereich }: { buchId: string; bereich: Ber
       >
         {(e, i) => e.lesbar ? (
           <>
-            {bereich === 'ideen' ? <span className="haken punkt" aria-hidden="true" /> : <label className="haken">
+            {bereich === 'gliederung' && <label className="haken">
               <input type="checkbox" aria-label={`Eintrag ${i + 1} ist geschrieben`} checked={e.wert.erledigt}
                 onChange={(k) => { const an = k.target.checked; void versuche(() => setzeErledigt(e.id, an)) }} />
             </label>}

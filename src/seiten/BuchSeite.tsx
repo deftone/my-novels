@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { Link, Navigate, NavLink, useParams } from 'react-router'
 import { ladeBuch } from '../daten/buecher'
+import { CharakterListe } from '../komponenten/CharakterListe'
 import { EintragListe } from '../komponenten/EintragListe'
 import { Symbol, type SymbolName } from '../komponenten/Symbol'
 import { useSchluesselstand } from '../komponenten/useSchluesselstand'
@@ -40,6 +41,7 @@ export function BuchSeite() {
           {gewaehlt.pfad === 'gliederung' || gewaehlt.pfad === 'ideen'
             // Der Schlüssel sorgt dafür, dass beim Wechsel nichts aus der anderen Liste stehen bleibt.
             ? <EintragListe key={`${buchId}/${gewaehlt.pfad}`} buchId={buchId} bereich={gewaehlt.pfad} />
+            : gewaehlt.pfad === 'charaktere' ? <CharakterListe key={buchId} buchId={buchId} />
             : <p className="leise">Hier ist noch nichts. Das kommt in einem der nächsten Schritte.</p>}
           <nav className="leiste" aria-label="Bereiche des Buches">
             {TABS.map((t) => (

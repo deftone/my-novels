@@ -1,0 +1,67 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import { Link } from 'react-router'
+import type { Bildstand } from '../daten/tresor'
+import { GespeichertesBild, type Form } from './Bild'
+import { BildDialog } from './BildDialog'
+import { SortierbareListe } from './SortierbareListe'
+import { Symbol } from './Symbol'
+
+export const OHNE_NAMEN = 'Ohne Namen'
+
+/** Was die Liste über ihre Einträge wissen muss, ähnlich einem Interface mit einer Umsetzung für Bücher und einer für Charaktere. */
+export interface Sammlung {
+  /** Eindeutig je Liste, damit beim Wechsel neu geladen wird. */
+  schluessel: string
+  form: Form
+  worte: { neu: string; aendern: string; feld: string; loeschen: string; frage: string; folge: string; leer: string }
+  ohneNamenErlaubt?: boolean
+  lade: () => Promise<({ id: string; name: string } | { id: string; grund: string })[]>
+  legeAn: (name: string) => Promise<string>
+  benenneUm: (id: string, name: string) => Promise<void>
+  verschiebe: (id: string, nachId: string | undefined) => Promise<void>
+  loesche: (id: string) => Promise<void>
+  ladeBild: (id: string) => Promise<Bildstand | undefined>
+  hatBild: (id: string) => Promise<boolean>
+  setzeBild: (id: string, bild: Blob) => Promise<void>
+  entferneBild: (id: string) => Promise<void>
+  /** Seite, die beim Antippen aufgeht. */
+  adresse?: (id: string) => string
+}
+
+/** Liste mit Bild und Namen: anlegen, ändern, ordnen, löschen. */
+export function BildListe({ sammlung }: { sammlung: Sammlung }) {
+  // Liest neu, sobald sich etwas ändert, auch durch den Abgleich. Bis zur ersten Antwort undefined.
+  const eintraege = useLiveQuery(() => sammlung.lade(), [sammlung.schluessel])
+  const [dialog, setDialog] = useState<'neu' | { vorhanden: { id: string; name: string }; hatBild: boolean }>()
+
+  async function oeffne(vorhanden: { id: string; name: string }) {
+    setDialog({ vorhanden, hatBild: await sammlung.hatBild(vorhanden.id) })
+  }
+
+  if (!eintraege) return null
+  return (
+    <>
+      {eintraege.length === 0 && <p className="leise">{sammlung.worte.leer}</p>}
+      <SortierbareListe klasse="bildliste" eintraege={eintraege} name={(e) => 'name' in e ? e.name || OHNE_NAMEN : 'Unlesbarer Eintrag'} onVerschiebe={sammlung.verschiebe}>
+        {(e) => {
+          const bild = <GespeichertesBild id={e.id} form={sammlung.form} lade={sammlung.ladeBild} />
+          if (!('name' in e)) return <>{bild}<span className="fehler">{e.grund}</span></>
+          const inhalt = <>{bild}<span className={e.name ? 'titel' : 'titel leise'}>{e.name || OHNE_NAMEN}</span></>
+          return (
+            <>
+              {sammlung.adresse
+                ? <Link to={sammlung.adresse(e.id)} className="oeffnen" draggable={false}>{inhalt}</Link>
+                : <div className="oeffnen">{inhalt}</div>}
+              <button type="button" className="symbolknopf" aria-label={`${e.name || OHNE_NAMEN} ändern`} onClick={() => void oeffne(e)}><Symbol name="stift" /></button>
+            </>
+          )
+        }}
+      </SortierbareListe>
+      <div className="fuss">
+        <button type="button" onClick={() => setDialog('neu')}>{sammlung.worte.neu}</button>
+      </div>
+      {dialog && <BildDialog sammlung={sammlung} {...(dialog === 'neu' ? {} : dialog)} onSchliessen={() => setDialog(undefined)} />}
+    </>
+  )
+}

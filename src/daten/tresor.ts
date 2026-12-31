@@ -99,11 +99,11 @@ export async function verschiebe(gehoertZu: string, id: string, nachId: string |
   })
 }
 
-/** Löscht einen Inhalt samt allem, was darunter liegt, also Texte und Bilder mit `gehoertZu` = „ID/…“. */
-export async function entferneMitAllem(id: string, datenbank: AppDatenbank = db): Promise<void> {
+/** Löscht einen Inhalt samt allem, was darunter liegt, also Texte und Bilder, deren `gehoertZu` mit „pfad/“ beginnt. */
+export async function entferneMitAllem(id: string, pfad: string, datenbank: AppDatenbank = db): Promise<void> {
   await datenbank.transaction('rw', datenbank.inhalte, datenbank.bilder, async () => {
     for (const tabelle of [datenbank.inhalte, datenbank.bilder]) {
-      await tabelle.bulkDelete(await tabelle.where('gehoertZu').startsWith(`${id}/`).primaryKeys())
+      await tabelle.bulkDelete(await tabelle.where('gehoertZu').startsWith(`${pfad}/`).primaryKeys())
     }
     await datenbank.inhalte.delete(id)
   })
