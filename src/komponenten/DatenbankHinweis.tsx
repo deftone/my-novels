@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { pruefeDatenbank } from '../daten/waechter'
+import { useRouteError } from 'react-router'
+import { beschreibe, pruefeDatenbank } from '../daten/waechter'
 
 const ABSTAND_MS = 10_000
 
@@ -31,7 +32,15 @@ export function DatenbankHinweis() {
     }
   }, [])
 
-  if (!grund) return null
+  return grund ? <Meldung grund={grund} /> : null
+}
+
+/** Ersetzt die englische Fehlerseite des Routers, wenn eine Seite gar nicht angezeigt werden kann. */
+export function Fehlerseite() {
+  return <main><Meldung grund={beschreibe(useRouteError())} /></main>
+}
+
+function Meldung({ grund }: { grund: string }) {
   return (
     <section className="kasten" role="alert">
       <h2>Die App kommt gerade nicht an deine Daten</h2>

@@ -2,22 +2,17 @@ import Dexie, { type Table } from 'dexie'
 import dexieCloud from 'dexie-cloud-addon'
 import type { Schluesselpaket } from './verschluesselung'
 
-/** Eintrag der ersten Testliste aus Schritt 1.3, unverschlüsselt. Wird nicht mehr benutzt. */
-export interface AlterTesteintrag {
-  id: string
-  text: string
-  erstelltAm: string
-}
-
 /**
  * Ein verschlüsselter Datensatz, wie er auf dem Gerät und bei Dexie Cloud liegt.
- * Offen sichtbar sind nur ID, Zugehörigkeit und Zeitpunkt. Lesen und Schreiben läuft über tresor.ts.
+ * Offen sichtbar sind nur ID, Zugehörigkeit, Reihenfolge und Zeitpunkt. Lesen und Schreiben läuft über tresor.ts.
  */
 export interface VerschlossenerInhalt {
   id: string
   /** Zu welcher Liste der Inhalt gehört. Enthält nie etwas Eingegebenes. */
   gehoertZu: string
   angelegtAm: string
+  /** Kleinere stehen weiter oben. Zwischen zwei Zahlen passt fast immer noch eine, verschoben wird so nur ein Datensatz. */
+  reihenfolge: number
   /** Mit welchem Schluesselsatz er sich öffnen lässt. */
   satzId: string
   /** Der Geheimtext als Base64, in Stücken. Warum in Stücken, steht in tresor.ts. */
@@ -45,7 +40,7 @@ export interface Geraeteschluessel {
 export const ABGLEICH_ADRESSE = 'https://zxzsm7szn.dexie.cloud'
 
 /** Diese Tabellen verlassen das Gerät nie. Alle anderen werden abgeglichen und dürfen nur Verschlüsseltes enthalten. */
-export const NUR_AUF_DIESEM_GERAET = ['testliste', 'geraeteschluessel']
+export const NUR_AUF_DIESEM_GERAET = ['geraeteschluessel']
 
 /**
  * Die Datenbank im Browser. Seiten greifen nie direkt darauf zu, sondern nur über die Funktionen in src/daten.
@@ -54,8 +49,6 @@ export const NUR_AUF_DIESEM_GERAET = ['testliste', 'geraeteschluessel']
  * Bestehende version()-Einträge bleiben, wie sie sind. Neues kommt in eine neue Version.
  */
 export class AppDatenbank extends Dexie {
-  /** Unverschlüsselt und nur auf diesem Gerät. Darf nie abgeglichen werden. */
-  testliste!: Table<AlterTesteintrag, string>
   /**
    * Alle Texte der App, verschlüsselt, für sämtliche Listen in einer Tabelle. Ein Gerät mit einer älteren App-Version
    * ignoriert Tabellen, die es nicht kennt, und holt deren Daten nicht nach. Mit nur einer Tabelle kann das nicht passieren.
@@ -75,6 +68,8 @@ export class AppDatenbank extends Dexie {
     this.version(2).stores({})
     this.version(3).stores({ schluesselpakete: 'id', geraeteschluessel: 'id' })
     this.version(4).stores({ inhalte: 'id, gehoertZu', bilder: 'id, gehoertZu' })
+    // Die unverschlüsselte Testliste aus Etappe 1 wird nicht mehr gebraucht.
+    this.version(5).stores({ testliste: null })
 
     if (abgleich) {
       this.cloud.configure({

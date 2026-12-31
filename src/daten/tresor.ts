@@ -17,22 +17,43 @@ const IV_BYTES = 12
  */
 export const STUECK_ZEICHEN = 30_000
 
+/** Mindestabstand in der Reihenfolge, wenn etwas unten angefügt wird. */
+const ABSTAND = 1000
+
 /** Unlesbare Inhalte bleiben gespeichert und werden als solche angezeigt, nie überschrieben oder gelöscht. */
 export type Inhalt<T> = { id: string; angelegtAm: string } & ({ lesbar: true; wert: T } | { lesbar: false; grund: string })
 
+/** Fügt unten an. */
 export async function legeAb(gehoertZu: string, wert: unknown, datenbank: AppDatenbank = db): Promise<string> {
   const { schluessel, satzId } = await holeSchluessel(datenbank)
   const id = crypto.randomUUID()
   const geheim = verpacke(await verschluessele(schluessel, wert, { tabelle: TABELLE, id }))
-  await datenbank.inhalte.add({ id, gehoertZu, angelegtAm: new Date().toISOString(), satzId, geheim })
+  await datenbank.transaction('rw', datenbank.inhalte, async () => {
+    const andere = await datenbank.inhalte.where({ gehoertZu }).toArray()
+    // Die Uhrzeit sorgt dafür, dass zwei Geräte offline nicht dieselbe Zahl vergeben.
+    const reihenfolge = Math.max(Date.now(), ...andere.map((a) => a.reihenfolge + ABSTAND))
+    await datenbank.inhalte.add({ id, gehoertZu, angelegtAm: new Date().toISOString(), reihenfolge, satzId, geheim })
+  })
   return id
 }
 
-/** Alle Inhalte einer Liste, die ältesten zuerst. Lässt sich mit useLiveQuery beobachten. */
+/** Ändert einen Inhalt ausgehend vom gespeicherten Stand. Was sich nicht lesen lässt, wird nie überschrieben. */
+export async function aendere<T>(id: string, neu: (bisher: T) => T, datenbank: AppDatenbank = db): Promise<void> {
+  const { schluessel, satzId } = await holeSchluessel(datenbank)
+  const satz = await datenbank.inhalte.get(id)
+  if (!satz) throw new VerstaendlicherFehler('Das gibt es nicht mehr. Vielleicht wurde es auf einem anderen Gerät gelöscht.')
+  const bisher = await oeffne<T>(schluessel, satz)
+  if (!bisher.lesbar) throw new VerstaendlicherFehler(bisher.grund)
+  const geheim = verpacke(await verschluessele(schluessel, neu(bisher.wert), { tabelle: TABELLE, id }))
+  // Immer als Ganzes ersetzen, damit sich Änderungen von zwei Geräten nie vermischen.
+  await datenbank.inhalte.update(id, { geheim, satzId })
+}
+
+/** Alle Inhalte einer Liste in ihrer Reihenfolge. Lässt sich mit useLiveQuery beobachten. */
 export async function lies<T>(gehoertZu: string, datenbank: AppDatenbank = db): Promise<Inhalt<T>[]> {
   const [saetze, geraet] = await Promise.all([datenbank.inhalte.where({ gehoertZu }).toArray(), ladeGeraeteschluessel(datenbank)])
   if (!geraet) return []
-  saetze.sort((a, b) => a.angelegtAm.localeCompare(b.angelegtAm) || a.id.localeCompare(b.id))
+  saetze.sort((a, b) => a.reihenfolge - b.reihenfolge || a.id.localeCompare(b.id))
   // Promise.resolve, damit useLiveQuery auch das Warten auf die Web Crypto API verträgt.
   return Promise.resolve(Promise.all(saetze.map((satz) => oeffne<T>(geraet.schluessel, satz))))
 }

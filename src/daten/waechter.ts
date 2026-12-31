@@ -11,7 +11,7 @@ export async function pruefeDatenbank(datenbank: AppDatenbank = db, frist = FRIS
     wecker = setTimeout(() => fertig(`keine Antwort nach ${frist / 1000} Sekunden, Verbindung ${datenbank.isOpen() ? 'offen' : 'nicht offen'}`), frist)
   })
   // Eine Sperre auf nur einer Tabelle hält diese Abfrage ebenso auf wie die Seiten der App.
-  const antwort = datenbank.transaction('r', datenbank.tables, () => datenbank.testliste.count())
+  const antwort = datenbank.transaction('r', datenbank.tables, () => datenbank.inhalte.count())
     .then(() => undefined, (fehler: unknown) => beschreibe(fehler))
   const grund = await Promise.race([antwort, zuSpaet])
   clearTimeout(wecker)

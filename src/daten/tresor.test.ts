@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import { AppDatenbank } from './db'
 import { bereiteVor, speichereNeuenSchluessel, type Vorbereitung } from './schluessel'
-import { entferne, legeAb, lies, STUECK_ZEICHEN } from './tresor'
+import { aendere, entferne, legeAb, lies, STUECK_ZEICHEN } from './tresor'
 
 let vorbereitet: Vorbereitung
 let datenbank: AppDatenbank
@@ -25,7 +25,7 @@ it('liest, was abgelegt wurde, je Liste getrennt', async () => {
 it('speichert keinen Klartext, sichtbar sind nur die erlaubten Felder', async () => {
   await legeAb('a', { text: 'Geheimer Drache', fertig: true }, datenbank)
   const [satz] = await datenbank.inhalte.toArray()
-  expect(Object.keys(satz!).sort()).toEqual(['angelegtAm', 'geheim', 'gehoertZu', 'id', 'satzId'])
+  expect(Object.keys(satz!).sort()).toEqual(['angelegtAm', 'geheim', 'gehoertZu', 'id', 'reihenfolge', 'satzId'])
   const roh = satz!.geheim.map((s) => atob(s)).join('') + JSON.stringify(satz)
   expect(roh).not.toMatch(/Geheimer|Drache|text|fertig/)
 })
@@ -69,4 +69,28 @@ it('speichert ohne Freischaltung nichts', async () => {
 it('schreibt nicht mit einem Schlüssel, den die anderen Geräte nicht benutzen', async () => {
   await datenbank.schluesselpakete.add({ ...vorbereitet.satz, id: 'aelter', angelegtAm: '2020-01-01T00:00:00.000Z' })
   await expect(legeAb('a', 'x', datenbank)).rejects.toThrow('noch nicht freigeschaltet')
+})
+
+it('ändert einen Inhalt an Ort und Stelle und lässt nicht Genanntes stehen', async () => {
+  const id = await legeAb('a', { titel: 'alt', bild: 'b1' }, datenbank)
+  await legeAb('a', { titel: 'zweites' }, datenbank)
+  const vorher = await datenbank.inhalte.get(id)
+  await aendere<{ titel: string }>(id, (b) => ({ ...b, titel: 'neu' }), datenbank)
+  expect(await werte('a')).toEqual([{ titel: 'neu', bild: 'b1' }, { titel: 'zweites' }])
+  expect((await datenbank.inhalte.get(id))!.geheim).not.toEqual(vorher!.geheim)
+})
+
+it('überschreibt beim Ändern nichts, was sich nicht lesen lässt', async () => {
+  const id = await legeAb('a', 'kaputt', datenbank)
+  await datenbank.inhalte.update(id, { geheim: ['AAAA'] })
+  await expect(aendere(id, () => 'neu', datenbank)).rejects.toThrow()
+  expect((await datenbank.inhalte.get(id))!.geheim).toEqual(['AAAA'])
+  await expect(aendere('gibt-es-nicht', () => 'neu', datenbank)).rejects.toThrow('gibt es nicht mehr')
+})
+
+it('fügt immer unten an, auch wenn die Uhr des Geräts nachgeht', async () => {
+  const id = await legeAb('a', 'eins', datenbank)
+  await datenbank.inhalte.update(id, { reihenfolge: Date.now() + 1_000_000 })
+  await legeAb('a', 'zwei', datenbank)
+  expect(await werte('a')).toEqual(['eins', 'zwei'])
 })

@@ -1,13 +1,14 @@
-/* Farben sind vorläufig, das Aussehen ist noch offen. */
+/* Farben nach der Charaktervorlage: cremefarbenes Papier, schwarze Tinte, beige Klebestreifen. */
 :root {
   color-scheme: light dark;
-  --grund: light-dark(#f6f6f9, #15161c);
-  --text: light-dark(#20212b, #ececf2);
-  --leise: light-dark(#5b5d6e, #a9abbb);
-  --flaeche: light-dark(#ffffff, #20212b);
-  --linie: light-dark(#d9d9e3, #3a3b49);
-  --akzent: light-dark(#4a3f8f, #b9b0f0);
-  --auf-akzent: light-dark(#ffffff, #1d1740);
+  --grund: light-dark(#fbf8f2, #1d1a17);
+  --flaeche: light-dark(#fffefb, #282420);
+  --text: light-dark(#1f1c19, #f3ede3);
+  --leise: light-dark(#665e55, #b9afa2);
+  --linie: light-dark(#d8cfc2, #4a433b);
+  --klebestreifen: light-dark(#e9dac8, #574a3c);
+  --akzent: var(--text);
+  --auf-akzent: var(--grund);
   font: 1.0625rem/1.5 system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -15,7 +16,7 @@ body { margin: 0; background: var(--grund); color: var(--text); }
 #root { min-height: 100dvh; max-width: 40rem; margin: 0 auto; }
 /* Abstand zu Statusleiste und Rundungen, wenn die App vom Home-Bildschirm startet. */
 main { padding: calc(1rem + env(safe-area-inset-top)) calc(1.25rem + env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) calc(1.25rem + env(safe-area-inset-left)); }
-h1 { font-size: 1.9rem; line-height: 1.2; margin: .5rem 0 1rem; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 0; }
 p { margin: 0 0 1rem; }
 .leise { color: var(--leise); }
 
@@ -36,11 +37,6 @@ input { font: inherit; flex: 1 1 12rem; min-width: 0; min-height: 3rem; padding:
 .kasten h2 { margin-top: 0; }
 .kasten button { margin-bottom: 1rem; }
 
-.eingabe { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
-.testliste { list-style: none; margin: 0; padding: 0; }
-.testliste li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--linie); }
-.testliste span { min-width: 0; overflow-wrap: anywhere; }
-
 .umbruch { overflow-wrap: anywhere; }
 .fehler { color: light-dark(#a3301f, #f0a598); }
 .gefahr { background: light-dark(#a3301f, #f0a598); color: light-dark(#ffffff, #3b0f08); }
@@ -54,3 +50,21 @@ dialog h2 { margin-top: 0; }
 
 /* Zum Abschreiben: groß, gleich breite Zeichen, Umbruch nur zwischen den Vierergruppen. */
 .code { padding: 1rem; font: 600 1.35rem/1.7 ui-monospace, monospace; text-align: center; background: var(--flaeche); border: 1px solid var(--linie); border-radius: .75rem; }
+
+.kopf { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: 1.25rem; }
+.mitZurueck { justify-content: flex-start; margin-left: -.75rem; }
+.symbolknopf { flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0; background: transparent; color: var(--text); }
+.symbol { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.knopf { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 1rem; border-radius: .6rem; background: var(--akzent); color: var(--auf-akzent); font-weight: 600; text-decoration: none; }
+/* Überschriften wie ein Stück Klebestreifen. */
+h2 { width: fit-content; padding: .1rem .8rem; background: var(--klebestreifen); }
+
+.buecher { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.buecher li { display: flex; align-items: center; gap: 1rem; padding: .75rem .5rem .75rem .9rem; background: var(--flaeche); border: 1.5px solid var(--text); border-radius: 1rem; }
+.buecher .titel { flex: 1; min-width: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.buchbild { flex: none; width: 3.75rem; height: 5rem; fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.buchbild .flaeche { fill: var(--klebestreifen); }
+/* Bleibt unten sichtbar, auch bei langer Liste. */
+.fuss { position: sticky; bottom: 0; padding: 1rem 0 calc(1rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--grund) 1rem); }
+.fuss button { width: 100%; }
+.hinweis { z-index: 1; }

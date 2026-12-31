@@ -7,10 +7,8 @@ it('behält trotz Abgleich den Namen der Datenbank', () => {
 })
 
 it('gleicht keine Tabelle mit lesbarem Inhalt ab', () => {
-  for (const tabelle of ['testliste', 'geraeteschluessel']) {
-    expect(NUR_AUF_DIESEM_GERAET).toContain(tabelle)
-    expect(db.cloud.schema?.[tabelle]?.markedForSync).toBe(false)
-  }
+  expect(NUR_AUF_DIESEM_GERAET).toContain('geraeteschluessel')
+  expect(db.cloud.schema?.geraeteschluessel?.markedForSync).toBe(false)
   // Wer hier etwas ergänzt, muss sicher sein, dass die Tabelle nur Verschlüsseltes enthält.
   const abgeglichen = db.tables.map((t) => t.name).filter((n) => db.cloud.schema?.[n]?.markedForSync && !['members', 'roles', 'realms'].includes(n))
   expect(abgeglichen.sort()).toEqual(['bilder', 'inhalte', 'schluesselpakete'])

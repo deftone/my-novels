@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { bereiteVor, schalteFrei, speichereNeuenSchluessel, type Vorbereitung } from '../daten/schluessel'
 import type { Schluesselart } from '../daten/verschluesselung'
-import { fehlertext } from '../daten/waechter'
 import { useSchluesselstand } from './useSchluesselstand'
+import { useVersuch } from './useVersuch'
 
 export function SchluesselBereich() {
   const stand = useSchluesselstand()
@@ -16,24 +16,6 @@ export function SchluesselBereich() {
       {stand === 'offen' && <p>Dieses Gerät ist freigeschaltet. Deine Texte werden verschlüsselt, bevor sie das Gerät verlassen.</p>}
     </section>
   )
-}
-
-/** Hält fest, ob gerade etwas läuft und was zuletzt schiefging. */
-function useVersuch() {
-  const [laeuft, setLaeuft] = useState(false)
-  const [fehler, setFehler] = useState<string>()
-  async function versuche(aktion: () => Promise<void>) {
-    setLaeuft(true)
-    setFehler(undefined)
-    try {
-      await aktion()
-    } catch (e) {
-      setFehler(fehlertext(e))
-    } finally {
-      setLaeuft(false)
-    }
-  }
-  return { laeuft, fehler, versuche }
 }
 
 function Festlegen() {

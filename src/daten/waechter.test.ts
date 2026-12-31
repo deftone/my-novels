@@ -18,7 +18,7 @@ it('erkennt eine Sperre durch ein anderes Fenster und deren Ende', async () => {
     anfrage.onsuccess = () => ok(anfrage.result)
   })
   let sperren = true
-  const tabelle = anderes.transaction('testliste', 'readwrite').objectStore('testliste')
+  const tabelle = anderes.transaction('inhalte', 'readwrite').objectStore('inhalte')
   const halte = () => { tabelle.count().onsuccess = () => { if (sperren) halte() } }
   halte()
   expect(await pruefeDatenbank(datenbank, 100)).toContain('keine Antwort nach 0.1 Sekunden, Verbindung offen')
