@@ -35,14 +35,14 @@ export function KontoBereich() {
         </>
       ) : (
         <>
-          <p className="leise">Mit der Anmeldung gleichen sich später iPhone und iPad ab. Im Moment werden noch keine Inhalte übertragen.</p>
+          <p className="leise">Mit der Anmeldung gleichen sich deine Geräte ab. Alles wird verschlüsselt, bevor es das Gerät verlässt.</p>
           <button type="button" disabled={laeuft} onClick={() => void versuche(anmelden)}>Anmelden</button>
         </>
       )}
       {fehler && <p role="alert" className="fehler">Das hat nicht geklappt. {fehler}</p>}
       {fragtNach && (
         <Dialog titel="Wirklich abmelden?" onSchliessen={() => setFragtNach(false)}>
-          <p>Dabei wird alles gelöscht, was die App auf diesem Gerät gespeichert hat, auch die Testliste. Danach brauchst du zum Freischalten wieder dein Geheimwort.</p>
+          <p>Dabei wird alles gelöscht, was die App auf diesem Gerät gespeichert hat. Was schon abgeglichen ist, kommt nach dem Anmelden wieder. Danach brauchst du zum Freischalten wieder dein Geheimwort.</p>
           <div className="knopfzeile">
             <button type="button" className="zweit" onClick={() => setFragtNach(false)}>Abbrechen</button>
             <button type="button" className="gefahr" onClick={() => { setFragtNach(false); void versuche(abmelden) }}>Abmelden und löschen</button>

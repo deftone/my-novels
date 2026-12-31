@@ -1,20 +1,24 @@
 import 'fake-indexeddb/auto'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { AppDatenbank } from './db'
+import { bereiteVor, speichereNeuenSchluessel, type Vorbereitung } from './schluessel'
 import { ergaenzeTesteintrag, ladeTestliste, loescheTesteintrag } from './testliste'
 
 const NAME = 'test-testliste'
+let vorbereitet: Vorbereitung
 let datenbank: AppDatenbank
-beforeEach(() => {
+beforeAll(async () => { vorbereitet = await bereiteVor('lampe wolke dachs trompete') })
+beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T12:00:00Z') })
   datenbank = new AppDatenbank(NAME)
+  await speichereNeuenSchluessel(vorbereitet, datenbank, { holeNeuestes: async () => {}, hatSchluessel: async () => false })
 })
 afterEach(async () => {
   vi.useRealTimers()
   await datenbank.delete()
 })
 
-const texte = async () => (await ladeTestliste(datenbank)).map((e) => e.text)
+const texte = async () => (await ladeTestliste(datenbank)).map((e) => e.lesbar ? e.wert.text : e.grund)
 
 it('zeigt Einträge in der Reihenfolge, in der sie dazukamen', async () => {
   for (const text of ['Zebra', 'Apfel', 'Mond']) {
@@ -24,7 +28,7 @@ it('zeigt Einträge in der Reihenfolge, in der sie dazukamen', async () => {
   expect(await texte()).toEqual(['Zebra', 'Apfel', 'Mond'])
 })
 
-it('behält Einträge, wenn die App neu startet', async () => {
+it('behält Einträge und Schlüssel, wenn die App neu startet', async () => {
   await ergaenzeTesteintrag('Das Pony heißt Claude', datenbank)
   datenbank.close()
   datenbank = new AppDatenbank(NAME)

@@ -1,32 +1,19 @@
-import { useLiveQuery, useObservable } from 'dexie-react-hooks'
 import { useState, type FormEvent } from 'react'
-import { benutzer, grundabgleich } from '../daten/konto'
-import {
-  bereiteVor, bestimmeStand, ladeGeraeteschluessel, ladeSchluesselsatz, schalteFrei, speichereNeuenSchluessel, type Vorbereitung,
-} from '../daten/schluessel'
+import { bereiteVor, schalteFrei, speichereNeuenSchluessel, type Vorbereitung } from '../daten/schluessel'
 import type { Schluesselart } from '../daten/verschluesselung'
 import { fehlertext } from '../daten/waechter'
+import { useSchluesselstand } from './useSchluesselstand'
 
 export function SchluesselBereich() {
-  const wer = useObservable(benutzer)
-  const abgleich = useObservable(grundabgleich)
-  const lokal = useLiveQuery(async () => ({ satz: await ladeSchluesselsatz(), geraet: await ladeGeraeteschluessel() }))
-  if (!lokal) return null
-
-  const stand = bestimmeStand({
-    ...lokal,
-    angemeldet: !!wer?.isLoggedIn,
-    // Erst wenn der Bereich dieses Kontos dabei ist, kam alles vom Server an. Der Abgleich ohne Anmeldung zählt nicht.
-    abgeglichen: !!wer?.userId && !!abgleich?.realms.includes(wer.userId),
-  })
-  if (stand === 'abgemeldet') return null
+  const stand = useSchluesselstand()
+  if (!stand || stand === 'abgemeldet') return null
   return (
     <section>
       <h2>Geheimwort</h2>
       {stand === 'wartet' && <p className="leise">Die App prüft, ob es schon ein Geheimwort gibt. Dafür braucht sie Internet.</p>}
       {stand === 'neu' && <Festlegen />}
       {stand === 'gesperrt' && <Freischalten />}
-      {stand === 'offen' && <p>Dieses Gerät ist freigeschaltet. Deine Texte werden später verschlüsselt, bevor sie das Gerät verlassen.</p>}
+      {stand === 'offen' && <p>Dieses Gerät ist freigeschaltet. Deine Texte werden verschlüsselt, bevor sie das Gerät verlassen.</p>}
     </section>
   )
 }
@@ -78,6 +65,7 @@ function Festlegen() {
   }
   return (
     <form onSubmit={fertig}>
+      <p><strong>Noch ist nichts gespeichert.</strong> Das Geheimwort gilt erst, wenn du unten auf „Fertig“ tippst.</p>
       <p>Das ist dein Wiederherstellungscode. Er hilft, wenn du das Geheimwort vergisst. <strong>Schreib ihn jetzt auf Papier</strong>, die App zeigt ihn nie wieder. Mach kein Bildschirmfoto, das könnte in der Cloud landen.</p>
       <p className="code">{code}</p>
       <p>Ohne Geheimwort und ohne diesen Code kann niemand deine Texte wieder lesbar machen.</p>

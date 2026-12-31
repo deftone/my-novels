@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type FormEvent } from 'react'
 import { ergaenzeTesteintrag, ladeTestliste, loescheTesteintrag } from '../daten/testliste'
-import { beschreibe } from '../daten/waechter'
+import { fehlertext } from '../daten/waechter'
+import { useSchluesselstand } from './useSchluesselstand'
 
 /** Vorläufig, um Datenbank und Abgleich auszuprobieren. Verschwindet, sobald es Bücher gibt. */
 export function Testliste() {
@@ -10,12 +11,14 @@ export function Testliste() {
   const [text, setText] = useState('')
   const [fehler, setFehler] = useState<string>()
 
+  const stand = useSchluesselstand()
+
   async function versuche(aktion: () => Promise<void>) {
     try {
       await aktion()
       setFehler(undefined)
     } catch (e) {
-      setFehler(beschreibe(e))
+      setFehler(fehlertext(e))
     }
   }
 
@@ -28,21 +31,34 @@ export function Testliste() {
     })
   }
 
+  if (stand && stand !== 'offen') {
+    return (
+      <section>
+        <h2>Testliste</h2>
+        <p className="leise">Melde dich unten an und gib dein Geheimwort ein, dann erscheint hier die gemeinsame Testliste.</p>
+      </section>
+    )
+  }
+
   return (
     <section>
       <h2>Testliste</h2>
-      <p className="leise">Nur zum Ausprobieren und noch nicht verschlüsselt. Bitte nur Erfundenes eingeben.</p>
+      <p className="leise">Nur zum Ausprobieren. Einträge erscheinen verschlüsselt übertragen auf allen freigeschalteten Geräten.</p>
       <form className="eingabe" onSubmit={hinzufuegen}>
         <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Neuer Testeintrag" placeholder="Neuer Testeintrag" enterKeyHint="done" autoComplete="off" />
         <button type="submit" disabled={!text.trim()}>Hinzufügen</button>
       </form>
-      {fehler && <p role="alert">Das hat nicht geklappt. {fehler}</p>}
+      {fehler && <p role="alert" className="fehler">{fehler}</p>}
       {eintraege?.length === 0 && <p className="leise">Noch keine Einträge.</p>}
       <ul className="testliste">
         {eintraege?.map((e) => (
           <li key={e.id}>
-            <span>{e.text}</span>
-            <button type="button" className="zweit" aria-label={`${e.text} löschen`} onClick={() => void versuche(() => loescheTesteintrag(e.id))}>Löschen</button>
+            {e.lesbar ? (
+              <>
+                <span>{e.wert.text}</span>
+                <button type="button" className="zweit" aria-label={`${e.wert.text} löschen`} onClick={() => void versuche(() => loescheTesteintrag(e.id))}>Löschen</button>
+              </>
+            ) : <span className="fehler">{e.grund}</span>}
           </li>
         ))}
       </ul>

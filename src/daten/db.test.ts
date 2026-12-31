@@ -13,5 +13,5 @@ it('gleicht keine Tabelle mit lesbarem Inhalt ab', () => {
   }
   // Wer hier etwas ergänzt, muss sicher sein, dass die Tabelle nur Verschlüsseltes enthält.
   const abgeglichen = db.tables.map((t) => t.name).filter((n) => db.cloud.schema?.[n]?.markedForSync && !['members', 'roles', 'realms'].includes(n))
-  expect(abgeglichen).toEqual(['schluesselpakete'])
+  expect(abgeglichen.sort()).toEqual(['bilder', 'inhalte', 'schluesselpakete'])
 })

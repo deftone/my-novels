@@ -2,11 +2,26 @@ import Dexie, { type Table } from 'dexie'
 import dexieCloud from 'dexie-cloud-addon'
 import type { Schluesselpaket } from './verschluesselung'
 
-/** Vorläufiger Eintrag zum Ausprobieren. */
-export interface Testeintrag {
+/** Eintrag der ersten Testliste aus Schritt 1.3, unverschlüsselt. Wird nicht mehr benutzt. */
+export interface AlterTesteintrag {
   id: string
   text: string
   erstelltAm: string
+}
+
+/**
+ * Ein verschlüsselter Datensatz, wie er auf dem Gerät und bei Dexie Cloud liegt.
+ * Offen sichtbar sind nur ID, Zugehörigkeit und Zeitpunkt. Lesen und Schreiben läuft über tresor.ts.
+ */
+export interface VerschlossenerInhalt {
+  id: string
+  /** Zu welcher Liste der Inhalt gehört. Enthält nie etwas Eingegebenes. */
+  gehoertZu: string
+  angelegtAm: string
+  /** Mit welchem Schluesselsatz er sich öffnen lässt. */
+  satzId: string
+  /** Der Geheimtext als Base64, in Stücken. Warum in Stücken, steht in tresor.ts. */
+  geheim: string[]
 }
 
 /** Der verpackte Datenschlüssel, wird abgeglichen. Einmal angelegt, wird er nie überschrieben. */
@@ -40,7 +55,14 @@ export const NUR_AUF_DIESEM_GERAET = ['testliste', 'geraeteschluessel']
  */
 export class AppDatenbank extends Dexie {
   /** Unverschlüsselt und nur auf diesem Gerät. Darf nie abgeglichen werden. */
-  testliste!: Table<Testeintrag, string>
+  testliste!: Table<AlterTesteintrag, string>
+  /**
+   * Alle Texte der App, verschlüsselt, für sämtliche Listen in einer Tabelle. Ein Gerät mit einer älteren App-Version
+   * ignoriert Tabellen, die es nicht kennt, und holt deren Daten nicht nach. Mit nur einer Tabelle kann das nicht passieren.
+   */
+  inhalte!: Table<VerschlossenerInhalt, string>
+  /** Für Bilder ab Etappe 2. Aus demselben Grund jetzt schon angelegt, damit alle Geräte sie rechtzeitig kennen. */
+  bilder!: Table<{ id: string }, string>
   schluesselpakete!: Table<Schluesselsatz, string>
   /** Nur auf diesem Gerät. */
   geraeteschluessel!: Table<Geraeteschluessel, string>
@@ -52,6 +74,7 @@ export class AppDatenbank extends Dexie {
     // Dexie Cloud legt eigene Tabellen an und braucht dafür eine neue Version.
     this.version(2).stores({})
     this.version(3).stores({ schluesselpakete: 'id', geraeteschluessel: 'id' })
+    this.version(4).stores({ inhalte: 'id, gehoertZu', bilder: 'id, gehoertZu' })
 
     if (abgleich) {
       this.cloud.configure({
