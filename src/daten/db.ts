@@ -19,6 +19,17 @@ export interface VerschlossenerInhalt {
   geheim: string[]
 }
 
+/** Ein verschlüsseltes Bild. Bilder werden nie geändert, nur durch neue ersetzt. */
+export interface VerschlossenesBild {
+  id: string
+  /** Buch-ID und Verwendung, zum Beispiel „…/titelbild“. */
+  gehoertZu: string
+  angelegtAm: string
+  satzId: string
+  /** Als Bytes, die Dexie Cloud in den größeren Bilderspeicher auslagert. */
+  geheim: Uint8Array<ArrayBuffer>
+}
+
 /** Der verpackte Datenschlüssel, wird abgeglichen. Einmal angelegt, wird er nie überschrieben. */
 export interface Schluesselsatz {
   /** Immer zufällig: Eine feste ID würde Dexie Cloud bei einem zweiten Anlegen stillschweigend überschreiben. */
@@ -54,8 +65,8 @@ export class AppDatenbank extends Dexie {
    * ignoriert Tabellen, die es nicht kennt, und holt deren Daten nicht nach. Mit nur einer Tabelle kann das nicht passieren.
    */
   inhalte!: Table<VerschlossenerInhalt, string>
-  /** Für Bilder ab Etappe 2. Aus demselben Grund jetzt schon angelegt, damit alle Geräte sie rechtzeitig kennen. */
-  bilder!: Table<{ id: string }, string>
+  /** Getrennt von den Texten, damit Listen schnell laden. */
+  bilder!: Table<VerschlossenesBild, string>
   schluesselpakete!: Table<Schluesselsatz, string>
   /** Nur auf diesem Gerät. */
   geraeteschluessel!: Table<Geraeteschluessel, string>

@@ -1,7 +1,9 @@
 import { db, type AppDatenbank, type VerschlossenerInhalt } from './db'
 import { VerstaendlicherFehler } from './fehler'
 import { ladeGeraeteschluessel, ladeSchluesselsatz } from './schluessel'
-import { entschluessele, EntschluesselungsFehler, verschluessele, type Geheimtext } from './verschluesselung'
+import {
+  entschluessele, entschluesseleBytes, EntschluesselungsFehler, verschluessele, verschluesseleBytes, type Bytes, type Geheimtext,
+} from './verschluesselung'
 
 /**
  * Der einzige Weg zu den Inhalten: verschlüsselt vor dem Speichern, entschlüsselt nach dem Lesen.
@@ -9,6 +11,7 @@ import { entschluessele, EntschluesselungsFehler, verschluessele, type Geheimtex
  */
 
 const TABELLE = 'inhalte'
+const BILDER = 'bilder'
 const IV_BYTES = 12
 
 /**
@@ -62,6 +65,57 @@ export async function entferne(id: string, datenbank: AppDatenbank = db): Promis
   await datenbank.inhalte.delete(id)
 }
 
+// --- Bilder ---
+
+export type Bildstand = { id: string; bild: Blob } | { id: string; fehlt: string }
+
+/** Legt ein Bild ab und entfernt das bisherige an derselben Stelle. */
+export async function ersetzeBild(gehoertZu: string, bild: Blob, datenbank: AppDatenbank = db): Promise<void> {
+  const { schluessel, satzId } = await holeSchluessel(datenbank)
+  const id = crypto.randomUUID()
+  const geheim = alsBytes(await verschluesseleBytes(schluessel, new Uint8Array(await bild.arrayBuffer()), { tabelle: BILDER, id }))
+  await datenbank.transaction('rw', datenbank.bilder, async () => {
+    const alte = await datenbank.bilder.where({ gehoertZu }).primaryKeys()
+    await datenbank.bilder.add({ id, gehoertZu, angelegtAm: new Date().toISOString(), satzId, geheim })
+    await datenbank.bilder.bulkDelete(alte)
+  })
+}
+
+export async function entferneBild(gehoertZu: string, datenbank: AppDatenbank = db): Promise<void> {
+  await datenbank.transaction('rw', datenbank.bilder, async () => {
+    await datenbank.bilder.bulkDelete(await datenbank.bilder.where({ gehoertZu }).primaryKeys())
+  })
+}
+
+/** Wartet anders als ladeBild nie auf das Herunterladen. */
+export async function hatBild(gehoertZu: string, datenbank: AppDatenbank = db): Promise<boolean> {
+  return (await datenbank.bilder.where({ gehoertZu }).count()) > 0
+}
+
+/**
+ * Ergibt undefined, wenn es kein Bild gibt. Haben zwei Geräte offline je eines gewählt, gilt das neuere.
+ * Auf einem anderen Gerät kommt erst der Datensatz an und kurz darauf das Bild selbst, so lange „fehlt“ es.
+ */
+export async function ladeBild(gehoertZu: string, datenbank: AppDatenbank = db): Promise<Bildstand | undefined> {
+  const geraet = await ladeGeraeteschluessel(datenbank)
+  if (!geraet) return undefined
+  // Erst nur die Schlüssel lesen: Schlägt danach das Herunterladen fehl, wissen wir trotzdem, dass es ein Bild gibt.
+  const ids = await datenbank.bilder.where({ gehoertZu }).primaryKeys()
+  if (ids.length === 0) return undefined
+  let id = ids[0]!
+  try {
+    const saetze = (await datenbank.bilder.bulkGet(ids)).filter((s) => s !== undefined)
+    const satz = saetze.sort((a, b) => b.angelegtAm.localeCompare(a.angelegtAm) || b.id.localeCompare(a.id))[0]
+    if (!satz) return undefined
+    id = satz.id
+    if (!(satz.geheim instanceof Uint8Array)) return { id, fehlt: 'Das Bild ist noch unterwegs.' }
+    const bytes = await entschluesseleBytes(geraet.schluessel, ausBytes(satz.geheim), { tabelle: BILDER, id })
+    return { id, bild: new Blob([bytes], { type: 'image/jpeg' }) }
+  } catch (fehler) {
+    return { id, fehlt: fehler instanceof EntschluesselungsFehler ? fehler.message : 'Das Bild ist noch unterwegs.' }
+  }
+}
+
 async function oeffne<T>(schluessel: CryptoKey, { id, angelegtAm, geheim }: VerschlossenerInhalt): Promise<Inhalt<T>> {
   try {
     return { id, angelegtAm, lesbar: true, wert: await entschluessele<T>(schluessel, packeAus(geheim), { tabelle: TABELLE, id }) }
@@ -78,14 +132,23 @@ async function holeSchluessel(datenbank: AppDatenbank) {
   return geraet
 }
 
-// --- Speicherform: Fassung (1 Byte), IV (12 Byte), Daten, zusammen als Base64 ---
+// --- Speicherform: Fassung (1 Byte), IV (12 Byte), Daten, zusammen. Texte als Base64, Bilder als Bytes ---
 
-function verpacke({ fassung, iv, daten }: Geheimtext): string[] {
+function alsBytes({ fassung, iv, daten }: Geheimtext): Bytes {
   const alles = new Uint8Array(1 + IV_BYTES + daten.length)
   alles[0] = fassung
   alles.set(iv, 1)
   alles.set(daten, 1 + IV_BYTES)
+  return alles
+}
 
+function ausBytes(alles: Bytes): Geheimtext {
+  // Eine unbekannte Fassung lehnt entschluessele ab.
+  return { fassung: alles[0] as 1, iv: alles.slice(1, 1 + IV_BYTES), daten: alles.slice(1 + IV_BYTES) }
+}
+
+function verpacke(geheimtext: Geheimtext): string[] {
+  const alles = alsBytes(geheimtext)
   // Je 3 Bytes werden 4 Zeichen. Bei einem Vielfachen von 3 lässt sich jedes Stück für sich umwandeln.
   const bytesJeStueck = (STUECK_ZEICHEN / 4) * 3
   const stuecke: string[] = []
@@ -96,8 +159,5 @@ function verpacke({ fassung, iv, daten }: Geheimtext): string[] {
 }
 
 function packeAus(stuecke: string[]): Geheimtext {
-  const text = stuecke.map((s) => atob(s)).join('')
-  const alles = Uint8Array.from(text, (z) => z.charCodeAt(0))
-  // Eine unbekannte Fassung lehnt entschluessele ab.
-  return { fassung: alles[0] as 1, iv: alles.slice(1, 1 + IV_BYTES), daten: alles.slice(1 + IV_BYTES) }
+  return ausBytes(Uint8Array.from(stuecke.map((s) => atob(s)).join(''), (z) => z.charCodeAt(0)))
 }

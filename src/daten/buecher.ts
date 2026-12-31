@@ -1,6 +1,6 @@
 import { db, type AppDatenbank } from './db'
 import { VerstaendlicherFehler } from './fehler'
-import { aendere, legeAb, lies, type Inhalt } from './tresor'
+import { aendere, entferneBild, ersetzeBild, hatBild, ladeBild, legeAb, lies, type Bildstand, type Inhalt } from './tresor'
 
 export interface Buch {
   titel: string
@@ -19,6 +19,14 @@ export async function benenneBuchUm(id: string, titel: string, datenbank: AppDat
   const neu = pruefeTitel(titel)
   await aendere<Buch>(id, (buch) => ({ ...buch, titel: neu }), datenbank)
 }
+
+/** Das Bild ist ein eigener Datensatz: Ändert ein Gerät den Titel und ein anderes das Bild, bleibt beides erhalten. */
+const stelle = (buchId: string) => `${buchId}/titelbild`
+
+export const ladeTitelbild = (buchId: string, datenbank: AppDatenbank = db): Promise<Bildstand | undefined> => ladeBild(stelle(buchId), datenbank)
+export const hatTitelbild = (buchId: string, datenbank: AppDatenbank = db): Promise<boolean> => hatBild(stelle(buchId), datenbank)
+export const setzeTitelbild = (buchId: string, bild: Blob, datenbank: AppDatenbank = db): Promise<void> => ersetzeBild(stelle(buchId), bild, datenbank)
+export const entferneTitelbild = (buchId: string, datenbank: AppDatenbank = db): Promise<void> => entferneBild(stelle(buchId), datenbank)
 
 function pruefeTitel(titel: string): string {
   const ohneRand = titel.trim()

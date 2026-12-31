@@ -68,3 +68,12 @@ h2 { width: fit-content; padding: .1rem .8rem; background: var(--klebestreifen);
 .fuss { position: sticky; bottom: 0; padding: 1rem 0 calc(1rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--grund) 1rem); }
 .fuss button { width: 100%; }
 .hinweis { z-index: 1; }
+img.buchbild { object-fit: cover; border: 1.5px solid var(--text); border-radius: .35rem; background: var(--klebestreifen); }
+
+.bildwahl { display: flex; align-items: center; gap: 1rem; margin: 1rem 0; }
+.bildwahl .buchbild { width: 5.25rem; height: 7rem; }
+.bildknoepfe { flex: 1; display: grid; gap: .5rem; }
+.knopf.zweit { justify-content: center; background: transparent; color: var(--text); }
+/* Das Dateifeld bleibt per Tastatur erreichbar, sichtbar ist nur der Knopf darum. */
+.knopf input[type='file'] { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
+.knopf:focus-within { outline: 3px solid var(--akzent); outline-offset: 2px; }

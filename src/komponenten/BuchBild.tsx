@@ -1,5 +1,36 @@
-/** Platzhalter, solange ein Buch kein eigenes Bild hat. */
-export function BuchBild() {
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect, useState } from 'react'
+import { ladeTitelbild } from '../daten/buecher'
+
+/** Zeigt das Bild eines Buches oder den Platzhalter. */
+export function BuchBild({ buchId }: { buchId: string }) {
+  const stand = useLiveQuery(async () => (await ladeTitelbild(buchId)) ?? null, [buchId])
+  // Noch nicht geantwortet: Platz freihalten, damit der Platzhalter nicht kurz aufblitzt.
+  if (stand === undefined) return <div className="buchbild" />
+  return <Bild schluessel={stand?.id} bild={stand && 'bild' in stand ? stand.bild : undefined} />
+}
+
+/** Ändert sich der Schlüssel nicht, bleibt das angezeigte Bild stehen. */
+export function Bild({ bild, schluessel }: { bild: Blob | undefined; schluessel?: string }) {
+  const adresse = useBildadresse(bild, schluessel)
+  return adresse ? <img className="buchbild" src={adresse} alt="" /> : <Platzhalter />
+}
+
+/** Macht aus Bilddaten eine Adresse für <img> und gibt sie danach wieder frei. */
+function useBildadresse(bild: Blob | undefined, schluessel: string | undefined): string | undefined {
+  const [adresse, setAdresse] = useState<string>()
+  // Die Datenbank liefert bei jedem Lesen ein neues Blob mit demselben Inhalt. Der Schlüssel zeigt, ob es wirklich neu ist.
+  const kennung = bild && (schluessel ?? bild)
+  useEffect(() => {
+    if (!bild) return setAdresse(undefined)
+    const neu = URL.createObjectURL(bild)
+    setAdresse(neu)
+    return () => URL.revokeObjectURL(neu)
+  }, [kennung])
+  return adresse
+}
+
+function Platzhalter() {
   return (
     <svg className="buchbild" viewBox="0 0 60 80" aria-hidden="true">
       <path className="flaeche" d="M8 6.5C22 5 38 7 53 5.5c1.5 22 0 46 .5 68.500C38 75.500 22 73.500 7.500 74.500 6.500 52 8.500 28 8 6.500z" />

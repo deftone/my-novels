@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import { AppDatenbank } from './db'
 import { bereiteVor, speichereNeuenSchluessel, type Vorbereitung } from './schluessel'
-import { aendere, entferne, legeAb, lies, STUECK_ZEICHEN } from './tresor'
+import { aendere, entferne, entferneBild, ersetzeBild, hatBild, ladeBild, legeAb, lies, STUECK_ZEICHEN } from './tresor'
 
 let vorbereitet: Vorbereitung
 let datenbank: AppDatenbank
@@ -93,4 +93,42 @@ it('fügt immer unten an, auch wenn die Uhr des Geräts nachgeht', async () => {
   await datenbank.inhalte.update(id, { reihenfolge: Date.now() + 1_000_000 })
   await legeAb('a', 'zwei', datenbank)
   expect(await werte('a')).toEqual(['eins', 'zwei'])
+})
+
+const alsBild = (...bytes: number[]) => new Blob([new Uint8Array(bytes)], { type: 'image/jpeg' })
+const bildBytes = async (gehoertZu: string) => {
+  const stand = await ladeBild(gehoertZu, datenbank)
+  return stand && 'bild' in stand ? [...new Uint8Array(await stand.bild.arrayBuffer())] : stand
+}
+
+it('ersetzt ein Bild, ohne das alte oder fremde liegen zu lassen oder zu löschen', async () => {
+  expect(await bildBytes('b1/titelbild')).toBeUndefined()
+  await ersetzeBild('b2/titelbild', alsBild(9), datenbank)
+  await ersetzeBild('b1/titelbild', alsBild(1, 2, 3), datenbank)
+  await ersetzeBild('b1/titelbild', alsBild(4, 5, 6), datenbank)
+  expect(await bildBytes('b1/titelbild')).toEqual([4, 5, 6])
+  expect(await datenbank.bilder.count()).toBe(2)
+  expect(await hatBild('b1/titelbild', datenbank)).toBe(true)
+  await entferneBild('b1/titelbild', datenbank)
+  expect(await bildBytes('b1/titelbild')).toBeUndefined()
+  expect(await bildBytes('b2/titelbild')).toEqual([9])
+})
+
+it('speichert Bilder verschlüsselt', async () => {
+  const klar = Array.from({ length: 200 }, (_, i) => i)
+  await ersetzeBild('b1/titelbild', alsBild(...klar), datenbank)
+  const [satz] = await datenbank.bilder.toArray()
+  expect(Object.keys(satz!).sort()).toEqual(['angelegtAm', 'geheim', 'gehoertZu', 'id', 'satzId'])
+  expect(Buffer.from(satz!.geheim).includes(Buffer.from(klar.slice(0, 8)))).toBe(false)
+})
+
+it('nimmt bei zwei Bildern das neuere und meldet fehlende oder beschädigte', async () => {
+  await ersetzeBild('b1/titelbild', alsBild(1), datenbank)
+  const [satz] = await datenbank.bilder.toArray()
+  await datenbank.bilder.add({ ...satz!, id: 'neuer', angelegtAm: '2099-01-01T00:00:00.000Z' })
+  // Der Geheimtext gehört zu einer anderen ID und lässt sich deshalb nicht öffnen.
+  expect(await bildBytes('b1/titelbild')).toMatchObject({ id: 'neuer', fehlt: expect.stringContaining('nicht entschlüsseln') })
+  // So sieht ein Datensatz aus, dessen Bild Dexie Cloud noch nicht heruntergeladen hat.
+  await datenbank.bilder.update('neuer', { geheim: { _bt: 'Uint8Array', ref: '1:x', size: 5000 } as never })
+  expect(await bildBytes('b1/titelbild')).toMatchObject({ fehlt: 'Das Bild ist noch unterwegs.' })
 })

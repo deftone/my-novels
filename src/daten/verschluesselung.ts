@@ -20,7 +20,7 @@ const CODE_ZEICHEN = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 /** 28 Zeichen mal 5 Bit ergeben 140 Bit Zufall. */
 const CODE_LAENGE = 28
 
-type Bytes = Uint8Array<ArrayBuffer>
+export type Bytes = Uint8Array<ArrayBuffer>
 
 /** So steht ein Inhalt in der Datenbank. */
 export interface Geheimtext {
@@ -127,25 +127,32 @@ const alsDatenschluessel = (roh: Bytes) => crypto.subtle.importKey('raw', roh, '
 export async function verschluessele(schluessel: CryptoKey, inhalt: unknown, ort: Ort): Promise<Geheimtext> {
   const text = JSON.stringify(inhalt)
   if (text === undefined) throw new TypeError('Dieser Inhalt lässt sich nicht speichern.')
+  return verschluesseleBytes(schluessel, alsBytes(text), ort)
+}
+
+/** Für Bilder, die schon als Bytes vorliegen. */
+export async function verschluesseleBytes(schluessel: CryptoKey, bytes: Bytes, ort: Ort): Promise<Geheimtext> {
   const iv = zufall(IV_BYTES)
-  const daten = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: ortZusatz(ort) }, schluessel, alsBytes(text))
+  const daten = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: ortZusatz(ort) }, schluessel, bytes)
   return { fassung: 1, iv, daten: new Uint8Array(daten) }
 }
 
 /** Wirft einen EntschluesselungsFehler. Der gespeicherte Datensatz darf dann weder überschrieben noch gelöscht werden. */
 export async function entschluessele<T>(schluessel: CryptoKey, geheimtext: Geheimtext, ort: Ort): Promise<T> {
+  return JSON.parse(new TextDecoder().decode(await entschluesseleBytes(schluessel, geheimtext, ort))) as T
+}
+
+export async function entschluesseleBytes(schluessel: CryptoKey, geheimtext: Geheimtext, ort: Ort): Promise<Bytes> {
   if (geheimtext.fassung !== 1) {
     throw new EntschluesselungsFehler('Dieser Inhalt stammt aus einer neueren Version der App. Bitte die App aktualisieren.')
   }
-  let klar: ArrayBuffer
   try {
-    klar = await crypto.subtle.decrypt(
+    return new Uint8Array(await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: geheimtext.iv, additionalData: ortZusatz(ort) }, schluessel, geheimtext.daten,
-    )
+    ))
   } catch {
     throw new EntschluesselungsFehler('Dieser Inhalt lässt sich nicht entschlüsseln. Er bleibt unverändert gespeichert.')
   }
-  return JSON.parse(new TextDecoder().decode(klar)) as T
 }
 
 // --- Geheimwort und Wiederherstellungscode ---
