@@ -15,7 +15,7 @@ interface Props {
   onSchliessen: () => void
 }
 
-/** Legt ein Buch oder einen Charakter an oder ändert Bild und Namen. Gespeichert wird erst mit dem Knopf. */
+/** Legt ein Buch, einen Charakter oder eine Karte an oder ändert Bild und Namen. Gespeichert wird erst mit dem Knopf. */
 export function BildDialog({ sammlung, vorhanden, hatBild = false, onSchliessen }: Props) {
   const { worte, form } = sammlung
   const { laeuft, fehler, versuche } = useVersuch()
@@ -41,7 +41,7 @@ export function BildDialog({ sammlung, vorhanden, hatBild = false, onSchliessen 
     const datei = feld.files?.[0]
     if (!datei) return
     void versuche(async () => {
-      setzeNeuesBild(await verkleinereBild(datei))
+      setzeNeuesBild(await verkleinereBild(datei, sammlung.maxKante))
       // Damit sich dasselbe Bild noch einmal wählen lässt.
       feld.value = ''
     })
@@ -83,7 +83,7 @@ export function BildDialog({ sammlung, vorhanden, hatBild = false, onSchliessen 
         {zeigtBild ? 'Anderes Bild' : 'Bild auswählen'}
         <input type="file" accept="image/*" disabled={laeuft} onChange={waehle} />
       </label>
-      {zeigtBild && <button type="button" className="zweit" disabled={laeuft} onClick={() => setzeNeuesBild(hatBild ? null : undefined)}>Bild entfernen</button>}
+      {zeigtBild && !sammlung.bildNoetig && <button type="button" className="zweit" disabled={laeuft} onClick={() => setzeNeuesBild(hatBild ? null : undefined)}>Bild entfernen</button>}
     </div>
   )
   return (
@@ -100,7 +100,7 @@ export function BildDialog({ sammlung, vorhanden, hatBild = false, onSchliessen 
         {fehler && <p role="alert" className="fehler">{fehler}</p>}
         <div className="knopfzeile">
           <button type="button" className="zweit" onClick={onSchliessen}>Abbrechen</button>
-          <button type="submit" disabled={laeuft || (!sammlung.ohneNamenErlaubt && !name.trim())}>{laeuft ? 'Einen Moment …' : 'Speichern'}</button>
+          <button type="submit" disabled={laeuft || (!sammlung.ohneNamenErlaubt && !name.trim()) || (sammlung.bildNoetig && !zeigtBild)}>{laeuft ? 'Einen Moment …' : 'Speichern'}</button>
         </div>
         {vorhanden && <button type="button" className="loeschen" disabled={laeuft} onClick={() => setFragtNach(true)}>{worte.loeschen}</button>}
       </form>

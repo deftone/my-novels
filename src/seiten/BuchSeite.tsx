@@ -4,6 +4,7 @@ import { Navigate, useParams } from 'react-router'
 import { ladeBuch } from '../daten/buecher'
 import { CharakterListe } from '../komponenten/CharakterListe'
 import { EintragListe } from '../komponenten/EintragListe'
+import { KartenListe } from '../komponenten/KartenListe'
 import { TabLeiste, TABS } from '../komponenten/TabLeiste'
 import { useSchluesselstand } from '../komponenten/useSchluesselstand'
 import { Zurueck } from '../komponenten/Zurueck'
@@ -35,7 +36,7 @@ export function BuchSeite() {
             // Der Schlüssel sorgt dafür, dass beim Wechsel nichts aus der anderen Liste stehen bleibt.
             ? <EintragListe key={`${buchId}/${gewaehlt.pfad}`} buchId={buchId} bereich={gewaehlt.pfad} />
             : gewaehlt.pfad === 'charaktere' ? <CharakterListe key={buchId} buchId={buchId} />
-            : <p className="leise">Hier ist noch nichts. Das kommt in einem der nächsten Schritte.</p>}
+            : <KartenListe key={buchId} buchId={buchId} />}
           <TabLeiste buchId={buchId} />
         </>
       )}

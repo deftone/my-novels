@@ -5,8 +5,8 @@ import type { Bildstand } from '../daten/tresor'
 import { Grossansicht, useGrossansicht } from './Grossansicht'
 import { useBildadresse } from './useBildadresse'
 
-/** Bücher sind hochkant, Charaktere in der Liste rund, auf ihrer Seite groß. */
-export type Form = 'buch' | 'charakter' | 'portrait'
+/** Bücher sind hochkant, Karten quer, Charaktere in der Liste rund, auf ihrer Seite groß. */
+export type Form = 'buch' | 'charakter' | 'portrait' | 'karte'
 
 interface Props {
   id: string
@@ -18,10 +18,13 @@ interface Props {
   ziel?: string
 }
 
+/** Unter diesem Namen merkt sich der Verlauf, dass das Bild groß offen ist. */
+export const bildkennung = (form: Form, id: string) => `${form}/${id}`
+
 /** Zeigt das gespeicherte Bild eines Buches oder Charakters oder den Platzhalter. Antippen zeigt das Bild groß. */
 export function GespeichertesBild({ id, form, name, lade, ziel }: Props) {
   const stand = useLiveQuery(async () => (await lade(id)) ?? null, [id])
-  const { offen, oeffne, schliesse } = useGrossansicht(`${form}/${id}`)
+  const { offen, oeffne, schliesse } = useGrossansicht(bildkennung(form, id))
   // Noch nicht geantwortet: Platz freihalten, damit der Platzhalter nicht kurz aufblitzt.
   if (stand === undefined) return <div className={`bild ${form}`} />
   if (stand && 'bild' in stand) {
@@ -43,7 +46,7 @@ export function GespeichertesBild({ id, form, name, lade, ziel }: Props) {
 export function Bild({ bild, form, schluessel, ausschnitt = MITTE }: { bild: Blob | undefined; form: Form; schluessel?: string; ausschnitt?: Ausschnitt }) {
   const adresse = useBildadresse(bild, schluessel)
   if (adresse) return <span className={`bild foto ${form}`}><img src={adresse} alt="" draggable={false} style={alsStil(ausschnitt)} /></span>
-  return form === 'buch' ? <Buch /> : <Charakter form={form} />
+  return form === 'buch' ? <Buch /> : form === 'karte' ? <Karte /> : <Charakter form={form} />
 }
 
 function Buch() {
@@ -53,6 +56,16 @@ function Buch() {
       <path d="M15 6.500c-.8 22 .6 46-.2 67.500" />
       <path d="M34 27l3.200 7 7.600.8-5.700 5.100 1.700 7.500-6.800-3.900-6.600 4 1.500-7.600-5.700-5 7.600-.9z" />
       <path d="M25 58c6-.8 12 .6 18-.2" />
+    </svg>
+  )
+}
+
+function Karte() {
+  return (
+    <svg className="bild karte" viewBox="0 0 80 60" aria-hidden="true">
+      <path className="flaeche" d="M5 11L28 5.500l24 6L75 5v44l-23 6-24-6L5 55z" />
+      <path d="M28 5.500c-.6 14 .5 29 0 43.500M52 11.500c.6 14-.5 29 0 43.500" />
+      <path d="M12 41c5-9 10-3 14-10M34 24l6 6M40 24l-6 6M58 40l5-9 5 9z" />
     </svg>
   )
 }
