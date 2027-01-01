@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto'
 import { createHash } from 'node:crypto'
-import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { AppDatenbank } from './db'
-import { leseRepository, sichereAufGithub, verbinde, type Umgebung } from './github'
+import { leseRepository, sichereAufGithub, sichereWennFaellig, verbinde, type Umgebung } from './github'
 import { bereiteVor, speichereNeuenSchluessel, type Vorbereitung } from './schluessel'
-import { ladeZugang, trenne, Zugangsdatenbank } from './sicherungszugang'
+import { klemmt, ladeZugang, setzeAbstand, trenne, Zugangsdatenbank } from './sicherungszugang'
 import { entferneBild, ersetzeBild, ladeBild, legeAb, lies } from './tresor'
 import { oeffnePaket } from './verschluesselung'
 
@@ -92,6 +92,7 @@ afterEach(async () => { await Promise.all([datenbank.delete(), zugaenge.delete()
 const bild = (text: string) => new Blob([text], { type: 'image/jpeg' })
 const verbinden = () => verbinde('ich/geheim', 'github_pat_1', umgebung)
 const sichern = (tag = 0) => sichereAufGithub(nach(tag), umgebung)
+const faellig = (tag: number, holeNeuestes = async () => {}) => sichereWennFaellig(holeNeuestes, nach(tag), umgebung)
 
 it('versteht Name und Adresse des Repositorys', () => {
   for (const t of [' ich/geheim ', 'https://github.com/ich/geheim.git', 'https://github.com/ich/geheim/']) expect(leseRepository(t)).toBe('ich/geheim')
@@ -227,4 +228,50 @@ it('startet bei gleichzeitigen Aufrufen nur eine Sicherung und behält beim neue
   expect(hub.anzahl('PATCH')).toBe(1)
   await verbinden()
   expect((await ladeZugang(zugaenge))!.letzteSicherung).toBe(START.toISOString())
+})
+
+describe('Automatik', () => {
+  it('beginnt erst nach der ersten Sicherung von Hand', async () => {
+    expect(await faellig(100)).toBe(false)
+    await verbinden()
+    expect(await faellig(100)).toBe(false)
+    expect(hub.anzahl('POST')).toBe(0)
+  })
+
+  it('richtet sich nach dem gewählten Abstand, auch nach einem neuen Token, und sichert nicht doppelt', async () => {
+    await verbinden()
+    await sichern()
+    expect([await faellig(6.9), await faellig(7), await faellig(7)]).toEqual([false, true, false])
+    await setzeAbstand(30, zugaenge)
+    await verbinden()
+    expect([await faellig(36), await faellig(37)]).toEqual([false, true])
+  })
+
+  it('holt vorher das Neueste und sichert auch, wenn das nicht gelingt', async () => {
+    await verbinden()
+    await sichern()
+    await faellig(7, async () => { await legeAb('buecher', 'vom anderen Gerät', datenbank) })
+    expect(hub.daten.inhalte).toHaveLength(1)
+    expect(await faellig(14, () => Promise.reject(new Error('Frist')))).toBe(true)
+  })
+
+  it('sichert nicht mehr, wenn während des Abgleichs schon gesichert oder getrennt wurde', async () => {
+    await verbinden()
+    await sichern()
+    expect(await faellig(7, () => sichern(7))).toBe(false)
+    expect(await faellig(14, () => trenne(zugaenge))).toBe(false)
+    expect(hub.anzahl('PATCH')).toBe(2)
+  })
+
+  it('versucht es nach einem Fehler wieder und meldet sich erst nach zwei Tagen auf der Startseite', async () => {
+    await verbinden()
+    await sichern()
+    hub.stoerung = { bei: /GET/, status: 401 }
+    await expect(faellig(7)).rejects.toThrow('abgelaufen')
+    const zugang = await ladeZugang(zugaenge)
+    expect([klemmt(zugang, nach(7)), klemmt(zugang, nach(9))]).toEqual([false, true])
+    hub.stoerung = undefined
+    expect(await faellig(9)).toBe(true)
+    expect(klemmt(await ladeZugang(zugaenge), nach(30))).toBe(false)
+  })
 })

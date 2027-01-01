@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type FormEvent } from 'react'
 import { sichereAufGithub, verbinde } from '../daten/github'
-import { ladeZugang, trenne } from '../daten/sicherungszugang'
+import { ABSTAENDE, abstandVon, ladeZugang, setzeAbstand, trenne, type Abstand } from '../daten/sicherungszugang'
 import { useSchluesselstand } from './useSchluesselstand'
 import { useVersuch } from './useVersuch'
 
@@ -35,7 +35,14 @@ export function GithubBereich() {
       {zugang && !neuerToken ? (
         <>
           <p>Verbunden mit <span className="umbruch">{zugang.repository}</span></p>
-          <p className="leise">{zugang.letzteSicherung ? `Zuletzt gesichert: ${zeitpunkt(zugang.letzteSicherung)}` : 'Noch nicht gesichert.'}</p>
+          <p className="leise">{zugang.letzteSicherung ? `Zuletzt gesichert: ${zeitpunkt(zugang.letzteSicherung)}` : 'Noch nicht gesichert. Sichere einmal von Hand, danach sichert die App von selbst.'}</p>
+          <label className="feld">
+            Automatisch sichern
+            <select value={abstandVon(zugang)} onChange={(e) => void versuche(() => setzeAbstand(Number(e.target.value) as Abstand))}>
+              {ABSTAENDE.map((a) => <option key={a} value={a}>alle {a} Tage</option>)}
+            </select>
+          </label>
+          <p className="klein">Das geht nur, wenn die App geöffnet wird: beim ersten Mal, nachdem die Zeit um ist.</p>
           {!!zugang.fehlendeBilder && (
             <p>{zugang.fehlendeBilder === 1 ? 'Ein Bild war' : `${zugang.fehlendeBilder} Bilder waren`} noch nicht auf diesem Gerät und {zugang.fehlendeBilder === 1 ? 'fehlt' : 'fehlen'} in der Sicherung. Sichere später noch einmal.</p>
           )}

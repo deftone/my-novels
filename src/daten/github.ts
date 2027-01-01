@@ -1,7 +1,7 @@
 import { db, type AppDatenbank } from './db'
 import { VerstaendlicherFehler } from './fehler'
 import { alsBase64, leseBild, leseStand } from './sicherung'
-import { ladeZugang, zugangsdb, type GithubZugang, type Zugangsdatenbank } from './sicherungszugang'
+import { istFaellig, ladeZugang, zugangsdb, type GithubZugang, type Zugangsdatenbank } from './sicherungszugang'
 
 /** Sicherung in ein privates GitHub-Repository. Vorlage ist github.ts aus der Koch-App. */
 
@@ -49,8 +49,8 @@ export async function verbinde(eingabe: string, token: string, { zugaenge, holen
   await ladeKopf(frage, await ladeZweig(frage))
   await zugaenge.transaction('rw', zugaenge.github, async () => {
     const alt = await ladeZugang(zugaenge)
-    await zugaenge.github.put(alt?.repository === repository
-      ? { ...zugang, letzteSicherung: alt.letzteSicherung, fehlendeBilder: alt.fehlendeBilder } : zugang)
+    // Beim Erneuern des Tokens läuft die Automatik weiter, bei einem anderen Repository beginnt sie neu.
+    await zugaenge.github.put(alt?.repository === repository ? { ...alt, token: zugang.token, fehler: undefined } : zugang)
   })
 }
 
@@ -60,6 +60,20 @@ let laufend: Promise<void> | undefined
 export function sichereAufGithub(jetzt = new Date(), umgebung: Umgebung = ECHT): Promise<void> {
   laufend ??= sichere(jetzt, umgebung).finally(() => { laufend = undefined })
   return laufend
+}
+
+/**
+ * Sichert nur, wenn der gewählte Abstand um ist. Ergibt, ob gesichert wurde.
+ * `holeNeuestes` läuft vorher, damit auch dabei ist, was auf anderen Geräten geschrieben wurde.
+ */
+export async function sichereWennFaellig(holeNeuestes: () => Promise<void>, jetzt = new Date(), umgebung: Umgebung = ECHT): Promise<boolean> {
+  if (!istFaellig(await ladeZugang(umgebung.zugaenge), jetzt)) return false
+  // Ohne Abgleich wird trotzdem gesichert, was auf diesem Gerät ist.
+  await holeNeuestes().catch(() => undefined)
+  // Noch einmal fragen: Inzwischen kann schon gesichert oder getrennt worden sein.
+  if (!istFaellig(await ladeZugang(umgebung.zugaenge), jetzt)) return false
+  await sichereAufGithub(jetzt, umgebung)
+  return true
 }
 
 async function sichere(jetzt: Date, { datenbank, zugaenge, holen }: Umgebung): Promise<void> {

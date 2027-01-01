@@ -87,7 +87,7 @@ export async function schalteFrei(art: Schluesselart, geheimnis: string, datenba
 const FRIST_MS = 20_000
 const KEINE_VERBINDUNG = 'Ein neues Geheimwort geht nur mit Internet, damit nicht zwei entstehen. Bitte prüfe die Verbindung und versuche es noch einmal.'
 
-const dexieCloudServer: Server = {
+export const dexieCloudServer: Server = {
   async holeNeuestes() {
     let wecker: ReturnType<typeof setTimeout> | undefined
     const zuSpaet = new Promise<never>((_, ablehnen) => { wecker = setTimeout(() => ablehnen(new Error('Frist')), FRIST_MS) })

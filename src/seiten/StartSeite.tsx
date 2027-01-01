@@ -3,6 +3,7 @@ import {
   benenneBuchUm, entferneTitelbild, hatTitelbild, ladeBuecher, ladeTitelbild, legeBuchAn, loescheBuch, setzeTitelbild, setzeTitelbildausschnitt, verschiebeBuch,
 } from '../daten/buecher'
 import { BildListe, type Sammlung } from '../komponenten/BildListe'
+import { SicherungHinweis } from '../komponenten/SicherungHinweis'
 import { Symbol } from '../komponenten/Symbol'
 import { useSchluesselstand } from '../komponenten/useSchluesselstand'
 
@@ -14,6 +15,7 @@ export function StartSeite() {
         <h1>MyNovels</h1>
         <Link to="/einstellungen" className="symbolknopf" aria-label="Einstellungen"><Symbol name="einstellungen" /></Link>
       </header>
+      {stand === 'offen' && <SicherungHinweis />}
       {stand === 'offen' && <BildListe sammlung={BUECHER} />}
       {stand && stand !== 'offen' && (
         <section className="kasten">
