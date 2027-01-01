@@ -128,7 +128,7 @@ h2, .untertitel, .tesa { width: fit-content; background: var(--klebestreifen); t
 .gemaltes { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .malbild { display: flex; flex-direction: column; width: 100%; height: 100%; }
 .malflaeche { position: relative; flex: 1; min-height: 0; overflow: hidden; }
-.grossansicht .malknopf { top: auto; right: .75rem; bottom: .75rem; }
+.grossansicht .malflaeche .malknopf { top: auto; right: .75rem; bottom: .75rem; }
 .malhinweis { position: absolute; right: 0; bottom: .75rem; left: 0; width: fit-content; max-width: calc(100% - 1.5rem); margin: 0 auto; padding: .4rem .75rem; font-size: .875rem; color: #fff; background: rgb(0 0 0 / .6); border-radius: .6rem; pointer-events: none; }
 /* Liegt unter dem Bild und nicht darauf, damit sich auch am unteren Rand malen lässt. */
 .malleiste { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem; padding: .6rem .75rem; background: #3a342f; color: #fff; user-select: none; -webkit-user-select: none; }
