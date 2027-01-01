@@ -117,6 +117,20 @@ export async function entferneMitAllem(id: string, pfad: string, datenbank: AppD
   })
 }
 
+/** Löscht Inhalte, unter denen nichts weiter liegt. Die Rückgabe legt sie unverändert an ihre alte Stelle zurück. */
+export async function nimmHeraus(ids: string[], datenbank: AppDatenbank = db): Promise<() => Promise<void>> {
+  const saetze = await datenbank.transaction('rw', datenbank.inhalte, async () => {
+    const da = (await datenbank.inhalte.bulkGet(ids)).filter((s) => s !== undefined)
+    await datenbank.inhalte.bulkDelete(ids)
+    // Nur die eigenen Felder, Dexie Cloud hängt noch welche an.
+    return da.map(({ id, gehoertZu, angelegtAm, reihenfolge, satzId, geheim }) => ({ id, gehoertZu, angelegtAm, reihenfolge, satzId, geheim }))
+  })
+  return () => datenbank.transaction('rw', datenbank.inhalte, async () => {
+    const vorhanden = await datenbank.inhalte.bulkGet(saetze.map((s) => s.id))
+    await datenbank.inhalte.bulkAdd(saetze.filter((_, i) => !vorhanden[i]))
+  })
+}
+
 // --- Bilder ---
 
 export type Bildstand = { id: string; bild: Blob; ausschnitt?: Ausschnitt } | { id: string; fehlt: string }

@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import {
   benenneKarteUm, entferneKartenbild, hatKartenbild, KARTE_MAX_KANTE, ladeKarten, ladeKartenbild, legeKarteAn, loescheKarte, setzeKartenausschnitt, setzeKartenbild, verschiebeKarte,
 } from '../daten/karten'
-import { entferneStrich, ladeStriche, legeStrichAb, type Strich } from '../daten/striche'
+import { entferneStriche, ladeStriche, legeStrichAb, type Strich } from '../daten/striche'
 import type { Inhalt } from '../daten/tresor'
 import { BildListe, type Sammlung } from './BildListe'
 
@@ -35,7 +35,7 @@ const kartenVon = (buchId: string): Sammlung => ({
     return {
       lade: () => ladeStriche(buchId, id, bekannt),
       legeAb: (strich) => legeStrichAb(buchId, id, strich),
-      entferne: (strichId) => entferneStrich(buchId, id, strichId),
+      entferne: (ids) => entferneStriche(ids),
     }
   },
 })

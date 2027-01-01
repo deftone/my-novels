@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import { legeBuchAn, loescheBuch } from './buecher'
 import { AppDatenbank } from './db'
 import { benenneKarteUm, hatKartenbild, ladeKarten, ladeKartenbild, legeKarteAn, loescheKarte, setzeKartenausschnitt, setzeKartenbild, verschiebeKarte } from './karten'
-import { entferneStrich, ladeStriche, legeStrichAb, type Strich } from './striche'
+import { entferneStriche, ladeStriche, legeStrichAb, type Strich } from './striche'
 import type { Inhalt } from './tresor'
 import { bereiteVor, speichereNeuenSchluessel, type Vorbereitung } from './schluessel'
 
@@ -48,13 +48,17 @@ it('löscht mit dem Buch auch seine Karten', async () => {
 
 const strich = (x: number): Strich => ({ farbe: '#b3261e', dicke: 0.004, punkte: [x, 0, x, 10] })
 
-it('behält die Reihenfolge schneller Striche und nimmt einzelne zurück', async () => {
+it('behält die Reihenfolge schneller Striche, auch nach Entfernen und Zurückholen', async () => {
   const karte = await legeKarteAn('b1', 'A', datenbank)
   const ids = await Promise.all([1, 2, 3].map((x) => legeStrichAb('b1', karte, strich(x), datenbank)))
   const gemerkt = new Map<string, Inhalt<Strich>>()
   expect((await ladeStriche('b1', karte, gemerkt, datenbank)).map((s) => s.strich.punkte[0])).toEqual([1, 2, 3])
-  await entferneStrich('b1', karte, ids[1]!, datenbank)
-  expect((await ladeStriche('b1', karte, gemerkt, datenbank)).map((s) => s.strich.punkte[0])).toEqual([1, 3])
+  const hole = await entferneStriche([ids[0]!, ids[1]!], datenbank)
+  expect((await ladeStriche('b1', karte, gemerkt, datenbank)).map((s) => s.strich.punkte[0])).toEqual([3])
+  await hole()
+  // Ein zweites Mal schadet nicht, zum Beispiel nach einem Fehler.
+  await hole()
+  expect((await ladeStriche('b1', karte, undefined, datenbank)).map((s) => [s.id, s.strich.punkte[0]])).toEqual([[ids[0], 1], [ids[1], 2], [ids[2], 3]])
   expect(await namen('b1')).toEqual(['A'])
 })
 

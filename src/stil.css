@@ -126,11 +126,22 @@ h2, .untertitel, .tesa { width: fit-content; background: var(--klebestreifen); t
 .zoominhalt { position: relative; width: 100%; height: 100%; }
 /* Passt sich genauso ein wie das Bild darunter, deshalb liegt jeder Strich an der richtigen Stelle. */
 .gemaltes { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.malleiste { position: absolute; right: calc(.75rem + env(safe-area-inset-right)); bottom: calc(.75rem + env(safe-area-inset-bottom)); left: calc(.75rem + env(safe-area-inset-left)); display: flex; align-items: center; justify-content: flex-end; gap: .5rem; pointer-events: none; user-select: none; -webkit-user-select: none; }
-.malleiste > * { pointer-events: auto; }
-.malleiste p { flex: 0 1 auto; margin: 0 auto 0 0; padding: .4rem .75rem; font-size: .875rem; color: #fff; background: rgb(0 0 0 / .6); border-radius: .6rem; pointer-events: none; }
-.malleiste button:not(.symbolknopf) { background: #fff; color: #1d1a17; }
-.grossansicht .malleiste .symbolknopf { position: static; flex: none; }
+.malbild { display: flex; flex-direction: column; width: 100%; height: 100%; }
+.malflaeche { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.grossansicht .malknopf { top: auto; right: .75rem; bottom: .75rem; }
+.malhinweis { position: absolute; right: 0; bottom: .75rem; left: 0; width: fit-content; max-width: calc(100% - 1.5rem); margin: 0 auto; padding: .4rem .75rem; font-size: .875rem; color: #fff; background: rgb(0 0 0 / .6); border-radius: .6rem; pointer-events: none; }
+/* Liegt unter dem Bild und nicht darauf, damit sich auch am unteren Rand malen lässt. */
+.malleiste { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem; padding: .6rem .75rem; background: #3a342f; color: #fff; user-select: none; -webkit-user-select: none; }
+.farben { display: flex; gap: .5rem; }
+.farbe { flex: none; width: 2.5rem; height: 2.5rem; min-height: 0; padding: 0; border: 2px solid #8a827a; border-radius: 50%; }
+.farbe[aria-pressed='true'] { border-color: #3a342f; outline: 3px solid #fff; }
+.dicke { flex: 0 1 14rem; display: flex; align-items: center; gap: .6rem; }
+.dicke input { flex: 1; padding: 0; border: 0; background: none; accent-color: #fff; }
+.probe { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; background: #b9b0a6; border-radius: .5rem; }
+.probe span { aspect-ratio: 1; border-radius: 50%; }
+.grossansicht .malleiste .symbolknopf { position: static; }
+.grossansicht .malleiste .symbolknopf[aria-pressed='true'] { background: #fff; color: #1d1a17; }
+.malleiste .fertig { background: #fff; color: #1d1a17; }
 /* Hier gehört jede Bewegung dem Bild, der Browser soll nicht die Seite vergrößern. */
 .zoomflaeche { width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
 .grossansicht img { pointer-events: none; display: block; width: 100%; height: 100%; object-fit: contain; -webkit-touch-callout: none; }

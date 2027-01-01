@@ -6,10 +6,17 @@ const DOPPELTIPP_MS = 300
 /** Kleinere Bewegungen gelten noch als Tippen. */
 const TIPP_PIXEL = 10
 
+export interface Massstab {
+  /** So viel der Bildbreite ist ein Pixel auf dem Bildschirm. */
+  pixel: number
+  /** Höhe des Bildes durch Breite. */
+  verhaeltnis: number
+}
+
 /** Nimmt entgegen, was der Apple Pencil macht. Stellen im Bild gehen von 0 bis 1. */
 export interface Stift {
-  beginne: (stelle: Punkt) => void
-  bewege: (stellen: Punkt[]) => void
+  beginne: (stelle: Punkt, massstab: Massstab) => void
+  bewege: (stellen: Punkt[], massstab: Massstab) => void
   beende: () => void
   brichAb: () => void
 }
@@ -73,6 +80,10 @@ export function ZoomBild({ adresse, auflage, stift }: Props) {
     return aufBild(aktuell.current, { x: e.clientX - m.mitte.x, y: e.clientY - m.mitte.y }, m.flaeche, m.bild)
   }
 
+  function massstab({ flaeche: f, bild: b }: NonNullable<ReturnType<typeof masse>>): Massstab {
+    return { pixel: 1 / (Math.min(f.breite / b.breite, f.hoehe / b.hoehe) * aktuell.current.zoom * b.breite), verhaeltnis: b.hoehe / b.breite }
+  }
+
   function beginne(e: PointerEvent<HTMLDivElement>) {
     // Liegt der Stift auf, ist jede Berührung daneben der Handballen.
     if (malt.current !== undefined || finger.current.size >= 2 || e.button !== 0) return
@@ -82,7 +93,7 @@ export function ZoomBild({ adresse, auflage, stift }: Props) {
       if (!m) return
       finger.current.clear()
       malt.current = e.pointerId
-      stift.beginne(stelle(e, m))
+      stift.beginne(stelle(e, m), massstab(m))
       return
     }
     finger.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -94,7 +105,7 @@ export function ZoomBild({ adresse, auflage, stift }: Props) {
       const m = masse()
       // Der Pencil meldet mehr Punkte, als der Bildschirm Bilder zeigt. Mit allen wird der Strich runder.
       const alle = e.nativeEvent.getCoalescedEvents?.() ?? []
-      if (m) stift?.bewege((alle.length > 0 ? alle : [e]).map((p) => stelle(p, m)))
+      if (m) stift?.bewege((alle.length > 0 ? alle : [e]).map((p) => stelle(p, m)), massstab(m))
       return
     }
     const m = finger.current.has(e.pointerId) && masse()

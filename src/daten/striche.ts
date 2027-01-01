@@ -1,6 +1,6 @@
 import { db, type AppDatenbank } from './db'
 import { nacheinander } from './nacheinander'
-import { entferneMitAllem, legeAb, lies, type Inhalt } from './tresor'
+import { legeAb, lies, nimmHeraus, type Inhalt } from './tresor'
 
 /**
  * Was auf eine Karte gemalt wurde. Jeder Strich ist ein eigener Datensatz und ändert sich nie.
@@ -31,5 +31,5 @@ export function legeStrichAb(buchId: string, karteId: string, strich: Strich, da
   return nacheinander(ort, async () => { id = await legeAb(ort, strich, datenbank) }).then(() => id)
 }
 
-export const entferneStrich = (buchId: string, karteId: string, id: string, datenbank: AppDatenbank = db): Promise<void> =>
-  entferneMitAllem(id, `${liste(buchId, karteId)}/${id}`, datenbank)
+/** Die Rückgabe holt die Striche zurück, auch in der Reihenfolge an ihre alte Stelle. */
+export const entferneStriche = (ids: string[], datenbank: AppDatenbank = db): Promise<() => Promise<void>> => nimmHeraus(ids, datenbank)
