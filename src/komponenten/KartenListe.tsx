@@ -2,6 +2,8 @@ import { useMemo } from 'react'
 import {
   benenneKarteUm, entferneKartenbild, hatKartenbild, KARTE_MAX_KANTE, ladeKarten, ladeKartenbild, legeKarteAn, loescheKarte, setzeKartenausschnitt, setzeKartenbild, verschiebeKarte,
 } from '../daten/karten'
+import { entferneStrich, ladeStriche, legeStrichAb, type Strich } from '../daten/striche'
+import type { Inhalt } from '../daten/tresor'
 import { BildListe, type Sammlung } from './BildListe'
 
 export function KartenListe({ buchId }: { buchId: string }) {
@@ -13,7 +15,7 @@ const kartenVon = (buchId: string): Sammlung => ({
   form: 'karte',
   worte: {
     neu: 'Neue Karte', aendern: 'Karte ändern', feld: 'Name', loeschen: 'Karte löschen', frage: 'Karte wirklich löschen?',
-    folge: 'wird auf allen Geräten gelöscht, mit ihrem Bild.', leer: 'Noch keine Karten. Wie sieht deine Welt aus?',
+    folge: 'wird auf allen Geräten gelöscht, mit ihrem Bild und allem, was darauf gemalt ist.', leer: 'Noch keine Karten. Wie sieht deine Welt aus?',
   },
   ohneNamenErlaubt: true,
   bildNoetig: true,
@@ -28,4 +30,12 @@ const kartenVon = (buchId: string): Sammlung => ({
   setzeBild: (id, bild) => setzeKartenbild(buchId, id, bild),
   setzeAusschnitt: (id, bildId, a) => setzeKartenausschnitt(buchId, id, bildId, a),
   entferneBild: (id) => entferneKartenbild(buchId, id),
+  zeichnung: (id) => {
+    const bekannt = new Map<string, Inhalt<Strich>>()
+    return {
+      lade: () => ladeStriche(buchId, id, bekannt),
+      legeAb: (strich) => legeStrichAb(buchId, id, strich),
+      entferne: (strichId) => entferneStrich(buchId, id, strichId),
+    }
+  },
 })

@@ -1,8 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { alsStil, MITTE, type Ausschnitt } from '../daten/ausschnitt'
 import type { Bildstand } from '../daten/tresor'
 import { Grossansicht, useGrossansicht } from './Grossansicht'
+import type { Zeichnung } from './Malbild'
 import { useBildadresse } from './useBildadresse'
 
 /** Bücher sind hochkant, Karten quer, Charaktere in der Liste rund, auf ihrer Seite groß. */
@@ -16,13 +18,16 @@ interface Props {
   lade: (id: string) => Promise<Bildstand | undefined>
   /** Seite, die der Platzhalter öffnet, solange es kein Bild gibt. */
   ziel?: string
+  /** Lässt in der Großansicht malen. */
+  zeichnung?: (id: string) => Zeichnung
 }
 
 /** Unter diesem Namen merkt sich der Verlauf, dass das Bild groß offen ist. */
 export const bildkennung = (form: Form, id: string) => `${form}/${id}`
 
 /** Zeigt das gespeicherte Bild eines Buches oder Charakters oder den Platzhalter. Antippen zeigt das Bild groß. */
-export function GespeichertesBild({ id, form, name, lade, ziel }: Props) {
+export function GespeichertesBild({ id, form, name, lade, ziel, zeichnung }: Props) {
+  const gemaltes = useMemo(() => zeichnung?.(id), [zeichnung, id])
   const stand = useLiveQuery(async () => (await lade(id)) ?? null, [id])
   const { offen, oeffne, schliesse } = useGrossansicht(bildkennung(form, id))
   // Noch nicht geantwortet: Platz freihalten, damit der Platzhalter nicht kurz aufblitzt.
@@ -33,7 +38,7 @@ export function GespeichertesBild({ id, form, name, lade, ziel }: Props) {
         <button type="button" className="bildknopf" aria-label={`Bild von ${name} groß ansehen`} onClick={oeffne}>
           <Bild form={form} schluessel={stand.id} bild={stand.bild} ausschnitt={stand.ausschnitt} />
         </button>
-        {offen && <Grossansicht bild={stand.bild} schluessel={stand.id} onSchliessen={schliesse} />}
+        {offen && <Grossansicht bild={stand.bild} schluessel={stand.id} zeichnung={gemaltes} onSchliessen={schliesse} />}
       </>
     )
   }

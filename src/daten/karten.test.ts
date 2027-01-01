@@ -3,6 +3,8 @@ import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import { legeBuchAn, loescheBuch } from './buecher'
 import { AppDatenbank } from './db'
 import { benenneKarteUm, hatKartenbild, ladeKarten, ladeKartenbild, legeKarteAn, loescheKarte, setzeKartenausschnitt, setzeKartenbild, verschiebeKarte } from './karten'
+import { entferneStrich, ladeStriche, legeStrichAb, type Strich } from './striche'
+import type { Inhalt } from './tresor'
 import { bereiteVor, speichereNeuenSchluessel, type Vorbereitung } from './schluessel'
 
 let vorbereitet: Vorbereitung
@@ -42,4 +44,29 @@ it('löscht mit dem Buch auch seine Karten', async () => {
   await setzeKartenbild(buch, await legeKarteAn(buch, 'A', datenbank), bild(), datenbank)
   await loescheBuch(buch, datenbank)
   expect([await datenbank.inhalte.count(), await datenbank.bilder.count()]).toEqual([0, 0])
+})
+
+const strich = (x: number): Strich => ({ farbe: '#b3261e', dicke: 0.004, punkte: [x, 0, x, 10] })
+
+it('behält die Reihenfolge schneller Striche und nimmt einzelne zurück', async () => {
+  const karte = await legeKarteAn('b1', 'A', datenbank)
+  const ids = await Promise.all([1, 2, 3].map((x) => legeStrichAb('b1', karte, strich(x), datenbank)))
+  const gemerkt = new Map<string, Inhalt<Strich>>()
+  expect((await ladeStriche('b1', karte, gemerkt, datenbank)).map((s) => s.strich.punkte[0])).toEqual([1, 2, 3])
+  await entferneStrich('b1', karte, ids[1]!, datenbank)
+  expect((await ladeStriche('b1', karte, gemerkt, datenbank)).map((s) => s.strich.punkte[0])).toEqual([1, 3])
+  expect(await namen('b1')).toEqual(['A'])
+})
+
+it('behält das Gemalte beim Austausch des Bildes und löscht es mit der Karte', async () => {
+  const [a, b] = [await legeKarteAn('b1', 'A', datenbank), await legeKarteAn('b1', 'B', datenbank)]
+  for (const id of [a, b]) {
+    await setzeKartenbild('b1', id, bild(), datenbank)
+    await legeStrichAb('b1', id, strich(1), datenbank)
+  }
+  await setzeKartenbild('b1', a, bild(), datenbank)
+  expect(await ladeStriche('b1', a, undefined, datenbank)).toHaveLength(1)
+  await loescheKarte('b1', a, datenbank)
+  expect(await ladeStriche('b1', a, undefined, datenbank)).toHaveLength(0)
+  expect(await ladeStriche('b1', b, undefined, datenbank)).toHaveLength(1)
 })

@@ -34,3 +34,10 @@ export function gezoomt(a: Ansicht, zoom: number, punkt: Punkt, flaeche: Groesse
   const faktor = neu / a.zoom
   return begrenzt({ zoom: neu, x: punkt.x - (punkt.x - a.x) * faktor, y: punkt.y - (punkt.y - a.y) * faktor }, flaeche, bild)
 }
+
+/** Welche Stelle des Bildes unter `punkt` (gemessen von der Mitte der Fläche) liegt, von 0 bis 1, am Bildrand festgehalten. */
+export function aufBild(a: Ansicht, punkt: Punkt, flaeche: Groesse, bild: Groesse): Punkt {
+  const passend = Math.min(flaeche.breite / bild.breite, flaeche.hoehe / bild.hoehe) * a.zoom
+  const anteil = (wert: number, mass: number) => Math.min(1, Math.max(0, wert / (mass * passend) + 0.5))
+  return { x: anteil(punkt.x - a.x, bild.breite), y: anteil(punkt.y - a.y, bild.hoehe) }
+}

@@ -1,16 +1,39 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { GANZ, gezoomt, TIPP_ZOOM, verschoben, type Ansicht, type Punkt } from './zoom'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import type { Groesse } from '../daten/ausschnitt'
+import { aufBild, GANZ, gezoomt, TIPP_ZOOM, verschoben, type Ansicht, type Punkt } from './zoom'
 
 const DOPPELTIPP_MS = 300
 /** Kleinere Bewegungen gelten noch als Tippen. */
 const TIPP_PIXEL = 10
 
+/** Nimmt entgegen, was der Apple Pencil macht. Stellen im Bild gehen von 0 bis 1. */
+export interface Stift {
+  beginne: (stelle: Punkt) => void
+  bewege: (stellen: Punkt[]) => void
+  beende: () => void
+  brichAb: () => void
+}
+
+interface Props {
+  adresse: string
+  /** Liegt genau auf dem Bild und wird mit ihm vergrößert. */
+  auflage?: (bild: Groesse) => ReactNode
+  /**
+   * Gesetzt, solange gemalt wird. Dann malt nur der Stift, niemals ein Finger. Verschieben und Zoomen brauchen so lange
+   * zwei Finger, damit der aufliegende Handballen das Bild nicht verrutscht.
+   */
+  stift?: Stift
+}
+
 /** Bild zum Vergrößern mit zwei Fingern, Verschieben mit einem und Umschalten mit doppeltem Tippen. */
-export function ZoomBild({ adresse }: { adresse: string }) {
+export function ZoomBild({ adresse, auflage, stift }: Props) {
   const flaeche = useRef<HTMLDivElement>(null)
   const img = useRef<HTMLImageElement>(null)
   const finger = useRef(new Map<number, Punkt>())
   const [ansicht, setAnsicht] = useState(GANZ)
+  const [groesse, setGroesse] = useState<Groesse>()
+  /** Kennung des Stifts, solange er aufliegt. */
+  const malt = useRef<number>(undefined)
   // Mehrere Bewegungen können vor dem nächsten Zeichnen kommen, jede baut auf der vorigen auf.
   const aktuell = useRef(GANZ)
   /** Anfang der laufenden Berührung, solange sie noch ein Tipp sein kann. */
@@ -46,19 +69,40 @@ export function ZoomBild({ adresse }: { adresse: string }) {
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, abstand: Math.hypot(a.x - b.x, a.y - b.y) }
   }
 
+  function stelle(e: { clientX: number; clientY: number }, m: NonNullable<ReturnType<typeof masse>>) {
+    return aufBild(aktuell.current, { x: e.clientX - m.mitte.x, y: e.clientY - m.mitte.y }, m.flaeche, m.bild)
+  }
+
   function beginne(e: PointerEvent<HTMLDivElement>) {
-    if (finger.current.size >= 2 || e.button !== 0) return
+    // Liegt der Stift auf, ist jede Berührung daneben der Handballen.
+    if (malt.current !== undefined || finger.current.size >= 2 || e.button !== 0) return
     e.currentTarget.setPointerCapture(e.pointerId)
+    if (stift && e.pointerType === 'pen') {
+      const m = masse()
+      if (!m) return
+      finger.current.clear()
+      malt.current = e.pointerId
+      stift.beginne(stelle(e, m))
+      return
+    }
     finger.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    tipp.current = finger.current.size === 1 ? { x: e.clientX, y: e.clientY } : undefined
+    tipp.current = finger.current.size === 1 && !stift ? { x: e.clientX, y: e.clientY } : undefined
   }
 
   function bewege(e: PointerEvent) {
+    if (malt.current === e.pointerId) {
+      const m = masse()
+      // Der Pencil meldet mehr Punkte, als der Bildschirm Bilder zeigt. Mit allen wird der Strich runder.
+      const alle = e.nativeEvent.getCoalescedEvents?.() ?? []
+      if (m) stift?.bewege((alle.length > 0 ? alle : [e]).map((p) => stelle(p, m)))
+      return
+    }
     const m = finger.current.has(e.pointerId) && masse()
     if (!m) return
     if (tipp.current && Math.hypot(e.clientX - tipp.current.x, e.clientY - tipp.current.y) > TIPP_PIXEL) tipp.current = undefined
     const vorher = griff()
     finger.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (stift && finger.current.size < 2) return
     const jetzt = griff()
     let neu = aktuell.current
     if (finger.current.size === 2 && vorher.abstand > 0) {
@@ -68,6 +112,11 @@ export function ZoomBild({ adresse }: { adresse: string }) {
   }
 
   function lasseLos(e: PointerEvent) {
+    if (malt.current === e.pointerId) {
+      malt.current = undefined
+      stift?.beende()
+      return
+    }
     if (!finger.current.delete(e.pointerId) || !tipp.current) return
     const hier = { ...tipp.current, zeit: e.timeStamp }
     const davor = letzterTipp.current
@@ -80,13 +129,21 @@ export function ZoomBild({ adresse }: { adresse: string }) {
   }
 
   function brichAb(e: PointerEvent) {
+    if (malt.current === e.pointerId) {
+      malt.current = undefined
+      stift?.brichAb()
+      return
+    }
     finger.current.delete(e.pointerId)
     tipp.current = undefined
   }
 
   return (
     <div ref={flaeche} className="zoomflaeche" onPointerDown={beginne} onPointerMove={bewege} onPointerUp={lasseLos} onPointerCancel={brichAb} onContextMenu={(e) => e.preventDefault()}>
-      <img ref={img} src={adresse} alt="" draggable={false} style={{ transform: `translate(${ansicht.x}px, ${ansicht.y}px) scale(${ansicht.zoom})` }} />
+      <div className="zoominhalt" style={{ transform: `translate(${ansicht.x}px, ${ansicht.y}px) scale(${ansicht.zoom})` }}>
+        <img ref={img} src={adresse} alt="" draggable={false} onLoad={(e) => setGroesse({ breite: e.currentTarget.naturalWidth, hoehe: e.currentTarget.naturalHeight })} />
+        {groesse && auflage?.(groesse)}
+      </div>
     </div>
   )
 }

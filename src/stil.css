@@ -123,6 +123,14 @@ h2, .untertitel, .tesa { width: fit-content; background: var(--klebestreifen); t
 .grossansicht { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); border: 0; border-radius: 0; background: #14110f; overflow: hidden; touch-action: none; }
 .grossansicht::backdrop { background: none; }
 .grossansicht.schliesst { opacity: 0; transition: opacity .3s; }
+.zoominhalt { position: relative; width: 100%; height: 100%; }
+/* Passt sich genauso ein wie das Bild darunter, deshalb liegt jeder Strich an der richtigen Stelle. */
+.gemaltes { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.malleiste { position: absolute; right: calc(.75rem + env(safe-area-inset-right)); bottom: calc(.75rem + env(safe-area-inset-bottom)); left: calc(.75rem + env(safe-area-inset-left)); display: flex; align-items: center; justify-content: flex-end; gap: .5rem; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.malleiste > * { pointer-events: auto; }
+.malleiste p { flex: 0 1 auto; margin: 0 auto 0 0; padding: .4rem .75rem; font-size: .875rem; color: #fff; background: rgb(0 0 0 / .6); border-radius: .6rem; pointer-events: none; }
+.malleiste button:not(.symbolknopf) { background: #fff; color: #1d1a17; }
+.grossansicht .malleiste .symbolknopf { position: static; flex: none; }
 /* Hier gehört jede Bewegung dem Bild, der Browser soll nicht die Seite vergrößern. */
 .zoomflaeche { width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
 .grossansicht img { pointer-events: none; display: block; width: 100%; height: 100%; object-fit: contain; -webkit-touch-callout: none; }

@@ -59,13 +59,20 @@ async function aendereJetzt<T>(id: string, neu: (bisher: T) => T, datenbank: App
   await datenbank.inhalte.update(id, { geheim, satzId })
 }
 
-/** Alle Inhalte einer Liste in ihrer Reihenfolge. Lässt sich mit useLiveQuery beobachten. */
-export async function lies<T>(gehoertZu: string, datenbank: AppDatenbank = db): Promise<Inhalt<T>[]> {
+/**
+ * Alle Inhalte einer Liste in ihrer Reihenfolge. Lässt sich mit useLiveQuery beobachten.
+ * `bekannt` merkt sich Entschlüsseltes für das nächste Mal, nur für Listen, deren Inhalte sich nie ändern.
+ */
+export async function lies<T>(gehoertZu: string, datenbank: AppDatenbank = db, bekannt?: Map<string, Inhalt<T>>): Promise<Inhalt<T>[]> {
   const [saetze, geraet] = await Promise.all([datenbank.inhalte.where({ gehoertZu }).toArray(), ladeGeraeteschluessel(datenbank)])
   if (!geraet) return []
   saetze.sort(nachReihenfolge)
   // Promise.resolve, damit useLiveQuery auch das Warten auf die Web Crypto API verträgt.
-  return Promise.resolve(Promise.all(saetze.map((satz) => oeffne<T>(geraet.schluessel, satz))))
+  return Promise.resolve(Promise.all(saetze.map(async (satz) => {
+    const inhalt = bekannt?.get(satz.id) ?? await oeffne<T>(geraet.schluessel, satz)
+    if (inhalt.lesbar) bekannt?.set(satz.id, inhalt)
+    return inhalt
+  })))
 }
 
 /** Auf allen Geräten gleich, auch wenn zwei Einträge einmal dieselbe Zahl haben. */

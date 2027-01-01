@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { Malbild, type Zeichnung } from './Malbild'
 import { Symbol } from './Symbol'
 import { useBildadresse } from './useBildadresse'
 import { ZoomBild } from './ZoomBild'
@@ -30,8 +31,8 @@ export function useGrossansicht(kennung: string) {
 /** So lange (in Millisekunden) blendet das Bild aus. Passt zur Dauer in stil.css. */
 const AUSBLENDEN_MS = 300
 
-/** Das ganze Bild auf dunklem Grund, ohne den gewählten Ausschnitt. */
-export function Grossansicht({ bild, schluessel, onSchliessen }: { bild: Blob; schluessel: string; onSchliessen: () => void }) {
+/** Das ganze Bild auf dunklem Grund, ohne den gewählten Ausschnitt. Mit `zeichnung` lässt sich darauf malen. */
+export function Grossansicht({ bild, schluessel, zeichnung, onSchliessen }: { bild: Blob; schluessel: string; zeichnung?: Zeichnung; onSchliessen: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const adresse = useBildadresse(bild, schluessel)
   const [schliesst, setSchliesst] = useState(false)
@@ -49,7 +50,7 @@ export function Grossansicht({ bild, schluessel, onSchliessen }: { bild: Blob; s
 
   return (
     <dialog ref={ref} className={schliesst ? 'grossansicht schliesst' : 'grossansicht'} aria-label="Bild groß" onCancel={(e) => { e.preventDefault(); setSchliesst(true) }}>
-      {adresse && <ZoomBild adresse={adresse} />}
+      {adresse && (zeichnung ? <Malbild adresse={adresse} zeichnung={zeichnung} /> : <ZoomBild adresse={adresse} />)}
       <button type="button" className="symbolknopf" aria-label="Schließen" onClick={() => setSchliesst(true)}><Symbol name="schliessen" /></button>
     </dialog>
   )

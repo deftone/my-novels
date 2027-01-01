@@ -6,6 +6,7 @@ import type { Bildstand } from '../daten/tresor'
 import { bildkennung, GespeichertesBild, type Form } from './Bild'
 import { BildDialog } from './BildDialog'
 import { useGrossansicht } from './Grossansicht'
+import type { Zeichnung } from './Malbild'
 import { SortierbareListe } from './SortierbareListe'
 import { Symbol } from './Symbol'
 
@@ -33,6 +34,8 @@ export interface Sammlung {
   setzeBild: (id: string, bild: Blob) => Promise<string>
   setzeAusschnitt: (id: string, bildId: string, ausschnitt: Ausschnitt) => Promise<void>
   entferneBild: (id: string) => Promise<void>
+  /** Nur für Bilder, auf denen sich malen lässt. */
+  zeichnung?: (id: string) => Zeichnung
   /** Seite, die beim Antippen aufgeht. Ohne Seite zeigt auch der Name das Bild groß. */
   adresse?: (id: string) => string
 }
@@ -53,7 +56,7 @@ export function BildListe({ sammlung }: { sammlung: Sammlung }) {
       {eintraege.length === 0 && <p className="leise">{sammlung.worte.leer}</p>}
       <SortierbareListe klasse="bildliste" eintraege={eintraege} name={(e) => 'name' in e ? e.name || OHNE_NAMEN : 'Unlesbarer Eintrag'} onVerschiebe={sammlung.verschiebe}>
         {(e) => {
-          const bild = { id: e.id, form: sammlung.form, lade: sammlung.ladeBild }
+          const bild = { id: e.id, form: sammlung.form, lade: sammlung.ladeBild, zeichnung: sammlung.zeichnung }
           if (!('name' in e)) return <><GespeichertesBild {...bild} name={OHNE_NAMEN} /><span className="fehler">{e.grund}</span></>
           const name = e.name || OHNE_NAMEN
           return (
