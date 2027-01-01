@@ -21,16 +21,28 @@ export interface Umgebung {
 }
 const ECHT: Umgebung = { datenbank: db, zugaenge: zugangsdb, holen: (...a) => fetch(...a) }
 
-/** Nimmt „besitzer/name“ oder die ganze Adresse und liefert „besitzer/name“. */
+/**
+ * Nimmt „besitzer/name“ oder die Adresse aus dem Browser und liefert „besitzer/name“.
+ * Verzeiht, was iOS beim Tippen und Einfügen ergänzt: Leerzeichen, unsichtbare Zeichen, Anführungszeichen und andere Striche.
+ */
 export function leseRepository(eingabe: string): string | undefined {
-  const text = eingabe.trim().replace(/^https:\/\/github\.com\//i, '').replace(/\/$/, '').replace(/\.git$/, '')
-  return /^[\w-]+\/[\w.-]+$/.test(text) ? text : undefined
+  const text = eingabe.replace(/[\s\p{Cf}"'„“”‚‘’«»]/gu, '').replace(/\p{Pd}/gu, '-')
+  const adresse = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/?#]+\/[^/?#]+)/i.exec(text)
+  const name = (adresse?.[1] ?? text).replace(/\/$/, '').replace(/\.git$/, '')
+  return /^[\w-]+\/[\w.-]+$/.test(name) ? name : undefined
+}
+
+/** Sagt, was im Feld steht, denn auf dem iPad füllt es manchmal der Passwortmanager aus. */
+function erklaereEingabe(eingabe: string): string {
+  if (/github_pat_|ghp_/.test(eingabe)) return 'Im Feld „Repository“ steht der Token. Er gehört in das Feld darunter.'
+  if (eingabe.includes('@')) return 'Im Feld „Repository“ steht eine Mailadresse, vielleicht vom Passwortmanager. Bitte ersetze sie durch „besitzer/name“.'
+  return `Bitte gib das Repository als „besitzer/name“ ein. Angekommen ist: ${eingabe.trim().slice(0, 80)}`
 }
 
 /** Prüft den Zugang und speichert ihn erst, wenn er funktioniert. */
 export async function verbinde(eingabe: string, token: string, { zugaenge, holen }: Umgebung = ECHT): Promise<void> {
   const repository = leseRepository(eingabe)
-  if (!repository) throw new VerstaendlicherFehler('Bitte gib das Repository als „besitzer/name“ ein.')
+  if (!repository) throw new VerstaendlicherFehler(erklaereEingabe(eingabe))
   if (!/^[\w-]+$/.test(token.trim())) throw new VerstaendlicherFehler('Das sieht nicht wie ein Token aus. Bitte kopiere ihn noch einmal.')
   const zugang: GithubZugang = { id: 'haupt', repository, token: token.trim() }
   const frage = anfrage(zugang, holen)

@@ -95,7 +95,10 @@ const sichern = (tag = 0) => sichereAufGithub(nach(tag), umgebung)
 
 it('versteht Name und Adresse des Repositorys', () => {
   for (const t of [' ich/geheim ', 'https://github.com/ich/geheim.git', 'https://github.com/ich/geheim/']) expect(leseRepository(t)).toBe('ich/geheim')
-  for (const t of ['geheim', 'ich/geheim/../fremd']) expect(leseRepository(t)).toBeUndefined()
+  // So kommt es auf iPhone und iPad vor: Leerzeichen, Anführungszeichen, unsichtbare Zeichen, Adresse aus Safari.
+  for (const t of ['„ich/geheim“', 'ich / geheim', 'ich/geheim\u200b', 'github.com/ich/geheim', 'https://www.github.com/ich/geheim/tree/main?tab=readme']) expect(leseRepository(t)).toBe('ich/geheim')
+  expect(leseRepository('ich/mein\u2011geheim')).toBe('ich/mein-geheim')
+  for (const t of ['geheim', 'ich@example.com', 'ich/geheim/../fremd']) expect(leseRepository(t)).toBeUndefined()
 })
 
 it('lehnt öffentliche und leere Repositorys und falsche Token ab, ohne etwas zu speichern', async () => {
@@ -106,6 +109,14 @@ it('lehnt öffentliche und leere Repositorys und falsche Token ab, ohne etwas zu
   hub.privat = false
   await expect(verbinden()).rejects.toThrow('öffentlich')
   expect(await ladeZugang(zugaenge)).toBeUndefined()
+})
+
+it('sagt, was statt des Repositorys im Feld steht, ohne den Token zu zeigen', async () => {
+  await expect(verbinde('ich@example.com', 'x', umgebung)).rejects.toThrow('Mailadresse')
+  await expect(verbinde('geheim', 'x', umgebung)).rejects.toThrow('Angekommen ist: geheim')
+  const fehler = await verbinde('github_pat_123', 'x', umgebung).catch((e: Error) => e)
+  expect((fehler as Error).message).toContain('Feld darunter')
+  expect((fehler as Error).message).not.toContain('123')
 })
 
 it('lässt sich auf einem leeren Gerät nur mit dem Geheimwort wieder öffnen', async () => {

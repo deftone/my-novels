@@ -53,7 +53,7 @@ export function GithubBereich() {
           <p className="leise">Die Sicherung ist verschlüsselt. Zum Öffnen braucht man das Geheimwort oder den Wiederherstellungscode. Richte sie nur auf einem Gerät ein. Der Token bleibt auf diesem Gerät.</p>
           <label className="feld">
             Repository
-            <input type="text" placeholder="besitzer/name" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={repository} onChange={(e) => setRepository(e.target.value)} />
+            <input type="text" name="repository" autoComplete="off" placeholder="besitzer/name" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={repository} onChange={(e) => setRepository(e.target.value)} />
           </label>
           <label className="feld">
             Token
