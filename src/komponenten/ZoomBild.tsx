@@ -41,6 +41,7 @@ export function ZoomBild({ adresse, auflage, stift }: Props) {
   const [groesse, setGroesse] = useState<Groesse>()
   /** Kennung des Stifts, solange er aufliegt. */
   const malt = useRef<number>(undefined)
+  const letzteZeit = useRef(0)
   // Mehrere Bewegungen können vor dem nächsten Zeichnen kommen, jede baut auf der vorigen auf.
   const aktuell = useRef(GANZ)
   /** Anfang der laufenden Berührung, solange sie noch ein Tipp sein kann. */
@@ -93,6 +94,7 @@ export function ZoomBild({ adresse, auflage, stift }: Props) {
       if (!m) return
       finger.current.clear()
       malt.current = e.pointerId
+      letzteZeit.current = e.timeStamp
       stift.beginne(stelle(e, m), massstab(m))
       return
     }
@@ -104,7 +106,9 @@ export function ZoomBild({ adresse, auflage, stift }: Props) {
     if (malt.current === e.pointerId) {
       const m = masse()
       // Der Pencil meldet mehr Punkte, als der Bildschirm Bilder zeigt. Mit allen wird der Strich runder.
-      const alle = e.nativeEvent.getCoalescedEvents?.() ?? []
+      // Ältere als die schon verarbeiteten weglassen, der Strich spränge sonst zurück.
+      const alle = (e.nativeEvent.getCoalescedEvents?.() ?? []).filter((p) => p.timeStamp >= letzteZeit.current).sort((a, b) => a.timeStamp - b.timeStamp)
+      letzteZeit.current = e.timeStamp
       if (m) stift?.bewege((alle.length > 0 ? alle : [e]).map((p) => stelle(p, m)), massstab(m))
       return
     }

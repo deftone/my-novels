@@ -1,4 +1,5 @@
 import { RASTER, type Strich } from '../daten/striche'
+import { alsKurve, schreiteAb, schrittlaenge } from './muster'
 import type { Punkt } from './zoom'
 
 export const FARBEN = [
@@ -26,18 +27,27 @@ export function radiere(strich: Strich, a: Punkt, b: Punkt, radius: number, verh
   // Die Enden sind rund und ragen um die halbe Dicke hinaus. So ist die Lücke am Ende genau so breit wie der Radierer.
   const reichweite = radius + strich.dicke / 2
   const [von, bis] = [a, b].map((p) => ({ x: p.x, y: p.y * verhaeltnis })) as [Punkt, Punkt]
-  const punkte: Punkt[] = []
+  let punkte: Punkt[] = []
   for (let i = 0; i < strich.punkte.length; i += 2) punkte.push({ x: strich.punkte[i]! / RASTER, y: strich.punkte[i + 1]! / RASTER * verhaeltnis })
   if (punkte.length === 1) return zurStrecke(punkte[0]!, von, bis) <= reichweite ? [] : undefined
 
+  const getrennt = punkte.slice(1).some((d, i) => bereich(punkte[i]!, d, von, bis, reichweite))
+  if (!getrennt) return undefined
+  // Bei Mustern dieselbe Kurve abschreiten wie beim Zeichnen, damit der Rest genau dort weitergeht.
+  let wege: number[] | undefined
+  if (strich.art) {
+    const schritt = schrittlaenge(strich.art, strich.dicke)
+    punkte = alsKurve(punkte, schritt / 4)
+    wege = schreiteAb(punkte, schritt, strich.versatz).wege
+  }
+
   const reste: Strich[] = []
-  let getroffen = false
   let laenge = 0
-  let rest = { punkte: [punkte[0]!], ab: 0 }
+  let rest = { punkte: [punkte[0]!], ab: 0, versatz: strich.versatz ?? 0 }
   const schliesse = (ende: number) => {
     if (ende - rest.ab < KRUEMEL) return
     const neu: Strich = { ...strich, punkte: rest.punkte.flatMap((p) => [Math.round(p.x * RASTER), Math.round(p.y / verhaeltnis * RASTER)]) }
-    if (strich.art) neu.versatz = (strich.versatz ?? 0) + rest.ab
+    if (strich.art) neu.versatz = rest.versatz
     reste.push(neu)
   }
   for (let i = 1; i < punkte.length; i++) {
@@ -45,15 +55,14 @@ export function radiere(strich: Strich, a: Punkt, b: Punkt, radius: number, verh
     const stueck = Math.hypot(d.x - c.x, d.y - c.y)
     const weg = bereich(c, d, von, bis, reichweite)
     if (weg) {
-      getroffen = true
       if (weg[0] > 0) rest.punkte.push(zwischen(c, d, weg[0]))
       schliesse(laenge + weg[0] * stueck)
-      rest = { punkte: [zwischen(c, d, weg[1])], ab: laenge + weg[1] * stueck }
+      const versatz = wege ? wege[i - 1]! + weg[1] * (wege[i]! - wege[i - 1]!) : 0
+      rest = { punkte: [zwischen(c, d, weg[1])], ab: laenge + weg[1] * stueck, versatz }
     }
     if (!weg || weg[1] < 1) rest.punkte.push(d)
     laenge += stueck
   }
-  if (!getroffen) return undefined
   schliesse(laenge)
   return reste
 }

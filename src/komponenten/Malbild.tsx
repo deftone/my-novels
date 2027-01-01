@@ -3,7 +3,8 @@ import { memo, useEffect, useRef, useState } from 'react'
 import type { Groesse } from '../daten/ausschnitt'
 import { RASTER, type GespeicherterStrich, type Strich } from '../daten/striche'
 import { alsDicke, ARTEN, FARBEN, radiere, type Strichart } from './malwerkzeug'
-import { strichmuster, strichpfad } from './strichpfad'
+import { musterpfad } from './muster'
+import { strichpfad } from './strichpfad'
 import { Symbol } from './Symbol'
 import { useVersuch } from './useVersuch'
 import type { Punkt } from './zoom'
@@ -228,5 +229,5 @@ export function Malbild({ adresse, zeichnung }: { adresse: string; zeichnung: Ze
 
 /** Fertige Striche ändern sich nie und werden deshalb nur einmal gezeichnet. */
 const Strichbild = memo(function Strichbild({ strich, bild }: { strich: Strich; bild: Groesse }) {
-  return <path d={strichpfad(strich.punkte, bild)} stroke={strich.farbe} strokeWidth={strich.dicke * bild.breite} {...strichmuster(strich, bild.breite)} />
+  return <path d={strich.art ? musterpfad(strich, strich.art, bild) : strichpfad(strich.punkte, bild)} stroke={strich.farbe} strokeWidth={strich.dicke * bild.breite} />
 }, (a, b) => a.strich === b.strich && a.bild.breite === b.bild.breite && a.bild.hoehe === b.bild.hoehe)
