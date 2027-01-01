@@ -15,6 +15,9 @@ const beschreibung = (f: Fund) => [
   f.bilder.length > 0 && anzahl(f.bilder.length, 'Bild', 'Bilder'),
 ].filter(Boolean).join(', ')
 
+const kaputt = ({ stand: { uebersprungen: n } }: GeholteSicherung) =>
+  n > 0 ? ` ${anzahl(n, 'Eintrag', 'Einträge')} in der Sicherung ${n === 1 ? 'ist' : 'sind'} beschädigt und ${n === 1 ? 'wurde' : 'wurden'} übersprungen.` : ''
+
 /** Erst einen Zeitpunkt wählen, dann die Bücher. Geändert wird erst mit dem letzten Knopf. */
 export function GithubHolen({ gesperrt }: { gesperrt: boolean }) {
   const { laeuft, fehler, versuche } = useVersuch()
@@ -39,7 +42,7 @@ export function GithubHolen({ gesperrt }: { gesperrt: boolean }) {
     const sicherung = await holeSicherung(sha)
     const funde = await sucheFehlendes(sicherung)
     if (funde.length === 0) {
-      setMeldung('Aus dieser Sicherung fehlt nichts. Alles darin ist auch in der App.')
+      setMeldung(`Aus dieser Sicherung fehlt nichts in der App.${kaputt(sicherung)}`)
       return
     }
     setGewaehlt(funde.filter((f) => f.geloescht).map((f) => f.buchId))
@@ -50,7 +53,7 @@ export function GithubHolen({ gesperrt }: { gesperrt: boolean }) {
     setGeholt(undefined)
     const e = await holeZurueck(funde.filter((f) => gewaehlt.includes(f.buchId)), sicherung)
     setMeldung(`Zurückgeholt: ${anzahl(e.inhalte, 'Text', 'Texte')} und ${anzahl(e.bilder, 'Bild', 'Bilder')}.` +
-      (e.fehlt > 0 ? ` ${anzahl(e.fehlt, 'Teil war', 'Teile waren')} in der Sicherung nicht lesbar.` : ''))
+      (e.fehlt > 0 ? ` ${anzahl(e.fehlt, 'Teil war', 'Teile waren')} in der Sicherung nicht lesbar.` : '') + kaputt(sicherung))
   })
 
   return (

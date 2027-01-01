@@ -1,6 +1,6 @@
 import { db, type AppDatenbank } from './db'
 import { VerstaendlicherFehler } from './fehler'
-import { alsBase64, leseBild, leseStand, pruefeStand, type Sicherungsstand } from './sicherung'
+import { alsBase64, leseBild, leseStand, pruefeStand, type GepruefterStand } from './sicherung'
 import type { Bytes } from './verschluesselung'
 import { istFaellig, ladeZugang, zugangsdb, type GithubZugang, type Zugangsdatenbank } from './sicherungszugang'
 
@@ -144,7 +144,7 @@ export async function ladeZeitpunkte(umgebung: Umgebung = ECHT): Promise<Zeitpun
 }
 
 export interface GeholteSicherung {
-  stand: Sicherungsstand
+  stand: GepruefterStand
   /** Ergibt undefined, wenn das Bild schon beim Sichern fehlte. */
   holeBild(id: string): Promise<Bytes | undefined>
 }

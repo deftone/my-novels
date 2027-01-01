@@ -331,6 +331,28 @@ describe('Zurückholen', () => {
   })
   const werteVon = async (liste: string) => (await lies(liste, datenbank)).map((i) => i.lesbar && i.wert)
 
+  it('kommt mit Einträgen ohne Reihenfolge aus den ersten Versionen zurecht', async () => {
+    const { satz } = vorbereitet
+    await datenbank.inhalte.add({ id: 'alt', gehoertZu: 'testliste', angelegtAm: START.toISOString(), satzId: satz.id, geheim: ['AAAA'] } as never)
+    const { buch, text } = await legeBeispielAn()
+    await datenbank.inhalte.update(text, { reihenfolge: undefined })
+    await sichern(1)
+    await loescheBuch(buch, datenbank)
+    const { sicherung, funde } = await suche()
+    expect(funde).toMatchObject([{ titel: 'Der Drache', geloescht: true }])
+    expect(await holeZurueck(funde, sicherung, datenbank)).toEqual({ inhalte: 2, bilder: 1, fehlt: 0 })
+    expect((await datenbank.inhalte.get(text))!.reihenfolge).toBeGreaterThan(0)
+  })
+
+  it('überspringt kaputte Einträge und behält den Rest', async () => {
+    await legeBeispielAn()
+    const daten = hub.daten
+    daten.inhalte.push({ id: 'kaputt' })
+    daten.bilder.push(null)
+    const stand = pruefeStand(JSON.stringify(daten))
+    expect([stand.inhalte.length, stand.bilder.length, stand.uebersprungen]).toEqual([2, 1, 2])
+  })
+
   it('holt nur gewählte Bücher', async () => {
     const { buch } = await legeBeispielAn()
     const zweites = await legeBuchAn('Zweites', datenbank)
@@ -363,7 +385,7 @@ describe('Zurückholen', () => {
     await legeBeispielAn()
     const sicherung = await hole()
     await expect(sucheFehlendes({ ...sicherung, stand: { ...sicherung.stand, schluesselpakete: [{ id: 'fremd' }] } }, datenbank)).rejects.toThrow('anderen Geheimwort')
-    for (const [text, grund] of [['{', 'beschädigt'], ['{"app":"koch"}', 'keine Sicherung'], ['{"app":"my-novels","format":2}', 'neueren Version'], ['{"app":"my-novels","format":1,"inhalte":[{}]}', 'beschädigt']] as const) {
+    for (const [text, grund] of [['{', 'beschädigt'], ['{"app":"koch"}', 'keine Sicherung'], ['{"app":"my-novels","format":2}', 'neueren Version'], ['{"app":"my-novels","format":1,"schluesselpakete":[],"inhalte":{}}', 'beschädigt']] as const) {
       expect(() => pruefeStand(text)).toThrow(grund)
     }
   })
