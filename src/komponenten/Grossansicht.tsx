@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Symbol } from './Symbol'
 import { useBildadresse } from './useBildadresse'
+import { ZoomBild } from './ZoomBild'
 
 /**
  * Merkt im Verlauf, welches Bild groß offen ist. Die Adresse bleibt gleich, es kommt nur ein Eintrag dazu.
@@ -48,7 +49,7 @@ export function Grossansicht({ bild, schluessel, onSchliessen }: { bild: Blob; s
 
   return (
     <dialog ref={ref} className={schliesst ? 'grossansicht schliesst' : 'grossansicht'} aria-label="Bild groß" onCancel={(e) => { e.preventDefault(); setSchliesst(true) }}>
-      {adresse && <img src={adresse} alt="" draggable={false} />}
+      {adresse && <ZoomBild adresse={adresse} />}
       <button type="button" className="symbolknopf" aria-label="Schließen" onClick={() => setSchliesst(true)}><Symbol name="schliessen" /></button>
     </dialog>
   )
