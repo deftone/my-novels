@@ -1,6 +1,7 @@
 import { db, type AppDatenbank } from './db'
 import { VerstaendlicherFehler } from './fehler'
-import { alsBase64, leseBild, leseStand } from './sicherung'
+import { alsBase64, leseBild, leseStand, pruefeStand, type Sicherungsstand } from './sicherung'
+import type { Bytes } from './verschluesselung'
 import { istFaellig, ladeZugang, zugangsdb, type GithubZugang, type Zugangsdatenbank } from './sicherungszugang'
 
 /** Sicherung in ein privates GitHub-Repository. Vorlage ist github.ts aus der Koch-App. */
@@ -128,6 +129,59 @@ async function ladeHoch(frage: Anfrage, datenbank: AppDatenbank, jetzt: Date): P
   })
   await frage('PATCH', `/git/refs/heads/${zweig}`, { sha: commit.sha })
   return fehlend
+}
+
+// --- Zurückholen ---
+
+/** Ein Commit, aus dem sich etwas zurückholen lässt. */
+export interface Zeitpunkt { sha: string; zeit: string }
+
+/** Die letzten 100 Sicherungen, neueste zuerst. */
+export async function ladeZeitpunkte(umgebung: Umgebung = ECHT): Promise<Zeitpunkt[]> {
+  const frage = await fragen(umgebung)
+  const commits = await frage<{ sha: string; commit: { committer: { date: string } } }[]>('GET', `/commits?path=${DATEN}&per_page=100`)
+  return commits.map((c) => ({ sha: c.sha, zeit: c.commit.committer.date }))
+}
+
+export interface GeholteSicherung {
+  stand: Sicherungsstand
+  /** Ergibt undefined, wenn das Bild schon beim Sichern fehlte. */
+  holeBild(id: string): Promise<Bytes | undefined>
+}
+
+/** Holt einen Stand und prüft ihn. In der App ändert sich dabei nichts, Bilder kommen erst auf Abruf. */
+export async function holeSicherung(sha: string, umgebung: Umgebung = ECHT): Promise<GeholteSicherung> {
+  const frage = await fragen(umgebung)
+  const { tree, truncated } = await frage<{ tree: { path: string; sha: string }[]; truncated: boolean }>('GET', `/git/trees/${sha}?recursive=1`)
+  if (truncated) throw new VerstaendlicherFehler('Im Repository liegen zu viele Dateien.')
+  const summen = new Map(tree.map((d) => [d.path, d.sha]))
+  const hole = async (pfad: string): Promise<Bytes | undefined> => {
+    const summe = summen.get(pfad)
+    if (!summe) return undefined
+    const { content } = await frage<{ content: string }>('GET', `/git/blobs/${summe}`)
+    // GitHub bricht Base64 in Zeilen um.
+    const bytes = Uint8Array.from(atob(content.replace(/\s/g, '')), (z) => z.charCodeAt(0))
+    if (await gitSumme(bytes) !== summe) throw new VerstaendlicherFehler('Eine Datei kam beschädigt an. Bitte versuche es noch einmal.')
+    return bytes
+  }
+  const daten = await hole(DATEN)
+  if (!daten) throw new VerstaendlicherFehler('In diesem Stand liegt keine Sicherung.')
+  return { stand: pruefeStand(new TextDecoder().decode(daten)), holeBild: (id) => hole(bildpfad(id)) }
+}
+
+async function fragen({ zugaenge, holen }: Umgebung): Promise<Anfrage> {
+  const zugang = await ladeZugang(zugaenge)
+  if (!zugang) throw new VerstaendlicherFehler('GitHub ist noch nicht eingerichtet.')
+  return anfrage(zugang, holen)
+}
+
+/** Die Prüfsumme, die auch Git für eine Datei mit diesem Inhalt berechnet. */
+export async function gitSumme(bytes: Uint8Array): Promise<string> {
+  const kopf = new TextEncoder().encode(`blob ${bytes.length}\0`)
+  const alles = new Uint8Array(kopf.length + bytes.length)
+  alles.set(kopf)
+  alles.set(bytes, kopf.length)
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1', alles)), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 /** Liefert den Hauptzweig. In ein öffentliches Repository darf nie gesichert werden, deshalb jedes Mal prüfen. */

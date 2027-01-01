@@ -2,10 +2,13 @@ import 'fake-indexeddb/auto'
 import { createHash } from 'node:crypto'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { AppDatenbank } from './db'
-import { leseRepository, sichereAufGithub, sichereWennFaellig, verbinde, type Umgebung } from './github'
+import { gitSumme, holeSicherung, ladeZeitpunkte, leseRepository, sichereAufGithub, sichereWennFaellig, verbinde, type Umgebung } from './github'
 import { bereiteVor, speichereNeuenSchluessel, type Vorbereitung } from './schluessel'
+import { pruefeStand } from './sicherung'
 import { klemmt, ladeZugang, setzeAbstand, trenne, Zugangsdatenbank } from './sicherungszugang'
-import { entferneBild, ersetzeBild, ladeBild, legeAb, lies } from './tresor'
+import { aendere, entferneBild, entferneMitAllem, ersetzeBild, ladeBild, legeAb, lies } from './tresor'
+import { ladeBuecher, legeBuchAn, loescheBuch, setzeTitelbild } from './buecher'
+import { holeZurueck, sucheFehlendes } from './zurueckholen'
 import { oeffnePaket } from './verschluesselung'
 
 const GEHEIMWORT = 'lampe wolke dachs trompete'
@@ -54,6 +57,11 @@ class Nachbau {
     if (aufruf.startsWith('GET /git/trees/')) {
       return { truncated: false, tree: [...this.baeume.get(this.commits.get(letzter)?.baum ?? letzter)!].map(([path, sha]) => ({ path, sha })) }
     }
+    if (aufruf.startsWith('GET /commits?path=sicherung/daten.json')) {
+      return [...this.commits.keys()].slice(1).reverse().map((sha) => ({ sha, commit: { committer: { date: START.toISOString() } } }))
+    }
+    // Wie das echte GitHub mit Zeilenumbrüchen im Base64.
+    if (aufruf.startsWith('GET /git/blobs/')) return { content: this.blobs.get(letzter)!.toString('base64').replace(/.{60}/g, '$&\n') }
     if (aufruf === 'POST /git/blobs') return { sha: this.lege(Buffer.from(i.content, 'base64')) }
     if (aufruf === 'POST /git/trees') {
       const neu = new Map(this.baeume.get(i.base_tree)!)
@@ -273,5 +281,90 @@ describe('Automatik', () => {
     hub.stoerung = undefined
     expect(await faellig(9)).toBe(true)
     expect(klemmt(await ladeZugang(zugaenge), nach(30))).toBe(false)
+  })
+})
+
+describe('Zurückholen', () => {
+  const hole = async (nr = 0) => holeSicherung((await ladeZeitpunkte(umgebung))[nr]!.sha, umgebung)
+  const suche = async (nr = 0) => { const sicherung = await hole(nr); return { sicherung, funde: await sucheFehlendes(sicherung, datenbank) } }
+  async function legeBeispielAn() {
+    const buch = await legeBuchAn('Der Drache', datenbank)
+    await setzeTitelbild(buch, bild('Drachenbild'), datenbank)
+    const text = await legeAb(`${buch}/gliederung`, { text: 'Anfang', erledigt: false }, datenbank)
+    await verbinden()
+    await sichern()
+    return { buch, text }
+  }
+
+  it('rechnet Prüfsummen wie Git', async () => {
+    // Bekannter Wert von: printf 'hello\n' | git hash-object --stdin
+    expect(await gitSumme(new TextEncoder().encode('hello\n'))).toBe('ce013625030ba8dba906f756967f9e9ca394464a')
+  })
+
+  it('bringt ein gelöschtes Buch mit allem darin genau so zurück, auch aus einem älteren Stand', async () => {
+    const { buch } = await legeBeispielAn()
+    const vorher = [await datenbank.inhalte.toArray(), await datenbank.bilder.toArray()]
+    await loescheBuch(buch, datenbank)
+    await sichern(1)
+    expect((await suche(0)).funde).toEqual([])
+    const { sicherung, funde } = await suche(1)
+    expect(funde).toMatchObject([{ titel: 'Der Drache', geloescht: true }])
+    expect(await datenbank.inhalte.count()).toBe(0)
+    expect(await holeZurueck(funde, sicherung, datenbank)).toEqual({ inhalte: 2, bilder: 1, fehlt: 0 })
+    expect([await datenbank.inhalte.toArray(), await datenbank.bilder.toArray()]).toEqual(vorher)
+    expect((await suche(1)).funde).toEqual([])
+  })
+
+  it('ergänzt nur Fehlendes und lässt Geändertes und Neues, wie es ist', async () => {
+    const { buch, text } = await legeBeispielAn()
+    await aendere<{ text: string }>(text, (t) => ({ ...t, text: 'Neuer Anfang' }), datenbank)
+    await setzeTitelbild(buch, bild('neues Bild'), datenbank)
+    await legeBuchAn('Neues Buch', datenbank)
+    expect((await suche()).funde).toEqual([])
+    await entferneMitAllem(text, text, datenbank)
+    const { sicherung, funde } = await suche()
+    expect(funde).toMatchObject([{ titel: 'Der Drache', geloescht: false, bilder: [] }])
+    await holeZurueck(funde, sicherung, datenbank)
+    expect(await werteVon(`${buch}/gliederung`)).toEqual([{ text: 'Anfang', erledigt: false }])
+    expect(await ladeBuecher(datenbank)).toHaveLength(2)
+    expect(await datenbank.bilder.count()).toBe(1)
+  })
+  const werteVon = async (liste: string) => (await lies(liste, datenbank)).map((i) => i.lesbar && i.wert)
+
+  it('holt nur gewählte Bücher', async () => {
+    const { buch } = await legeBeispielAn()
+    const zweites = await legeBuchAn('Zweites', datenbank)
+    await sichern(1)
+    await loescheBuch(buch, datenbank)
+    await loescheBuch(zweites, datenbank)
+    const { sicherung, funde } = await suche()
+    await holeZurueck(funde.filter((f) => f.buchId === zweites), sicherung, datenbank)
+    expect((await ladeBuecher(datenbank)).map((b) => b.id)).toEqual([zweites])
+  })
+
+  it('zählt Unlesbares, statt es abzulegen', async () => {
+    const { buch } = await legeBeispielAn()
+    await loescheBuch(buch, datenbank)
+    const { sicherung, funde } = await suche()
+    funde[0]!.inhalte.find((i) => i.gehoertZu !== 'buecher')!.geheim = [btoa('x'.repeat(40))]
+    expect(await holeZurueck(funde, { ...sicherung, holeBild: async () => undefined }, datenbank)).toEqual({ inhalte: 1, bilder: 0, fehlt: 2 })
+  })
+
+  it('ändert nichts, wenn eine Datei beschädigt ankommt', async () => {
+    const { buch } = await legeBeispielAn()
+    await loescheBuch(buch, datenbank)
+    const { sicherung, funde } = await suche()
+    hub.blobs.set(hub.dateien.get(hub.bilder[0]!)!, Buffer.from('kaputt'))
+    await expect(holeZurueck(funde, sicherung, datenbank)).rejects.toThrow('beschädigt')
+    expect(await datenbank.inhalte.count()).toBe(0)
+  })
+
+  it('lehnt fremde Dateien und Sicherungen mit anderem Geheimwort ab', async () => {
+    await legeBeispielAn()
+    const sicherung = await hole()
+    await expect(sucheFehlendes({ ...sicherung, stand: { ...sicherung.stand, schluesselpakete: [{ id: 'fremd' }] } }, datenbank)).rejects.toThrow('anderen Geheimwort')
+    for (const [text, grund] of [['{', 'beschädigt'], ['{"app":"koch"}', 'keine Sicherung'], ['{"app":"my-novels","format":2}', 'neueren Version'], ['{"app":"my-novels","format":1,"inhalte":[{}]}', 'beschädigt']] as const) {
+      expect(() => pruefeStand(text)).toThrow(grund)
+    }
   })
 })

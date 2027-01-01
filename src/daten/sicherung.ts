@@ -53,6 +53,27 @@ export async function leseStand(jetzt: Date, datenbank: AppDatenbank = db): Prom
   }
 }
 
+/** Prüft eine Sicherung vollständig, bevor irgendetwas damit geschieht. */
+export function pruefeStand(text: string): Sicherungsstand {
+  let roh: unknown
+  try {
+    roh = JSON.parse(text)
+  } catch {
+    throw new VerstaendlicherFehler('Die Sicherung ist beschädigt.')
+  }
+  if (!istObjekt(roh) || roh.app !== 'my-novels') throw new VerstaendlicherFehler('Das ist keine Sicherung von MyNovels.')
+  if (roh.format !== FORMAT) throw new VerstaendlicherFehler('Diese Sicherung stammt aus einer neueren Version der App. Bitte aktualisiere die App.')
+  const sindTexte = (o: Record<string, unknown>, ...felder: string[]) => felder.every((f) => typeof o[f] === 'string' && o[f] !== '')
+  const passt = Array.isArray(roh.schluesselpakete) && roh.schluesselpakete.every((s) => istObjekt(s) && sindTexte(s, 'id')) &&
+    Array.isArray(roh.inhalte) && roh.inhalte.every((i) => istObjekt(i) && sindTexte(i, 'id', 'gehoertZu', 'angelegtAm', 'satzId') &&
+      Number.isFinite(i.reihenfolge) && Array.isArray(i.geheim) && i.geheim.every((g) => typeof g === 'string')) &&
+    Array.isArray(roh.bilder) && roh.bilder.every((b) => istObjekt(b) && sindTexte(b, 'id', 'gehoertZu', 'angelegtAm', 'satzId'))
+  if (!passt) throw new VerstaendlicherFehler('Die Sicherung ist beschädigt.')
+  return roh as unknown as Sicherungsstand
+}
+
+const istObjekt = (w: unknown): w is Record<string, unknown> => typeof w === 'object' && w !== null && !Array.isArray(w)
+
 /** Ergibt undefined, wenn das Bild noch nicht auf diesem Gerät ist. */
 export async function leseBild(id: string, datenbank: AppDatenbank = db): Promise<Uint8Array | undefined> {
   // Gelingt das Nachladen nicht, liefert Dexie Cloud statt der Bytes nur einen Verweis.

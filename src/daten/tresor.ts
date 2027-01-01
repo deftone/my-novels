@@ -195,6 +195,16 @@ export async function ladeBild(gehoertZu: string, datenbank: AppDatenbank = db):
   }
 }
 
+/** Prüft einen Satz aus einer Sicherung mit dem Schlüssel dieses Geräts, ohne ihn zu speichern. */
+export async function oeffneGesicherten<T>(satz: VerschlossenerInhalt, datenbank: AppDatenbank = db): Promise<Inhalt<T>> {
+  return oeffne<T>((await holeSchluessel(datenbank)).schluessel, satz)
+}
+
+export async function istBildLesbar(id: string, geheim: Bytes, datenbank: AppDatenbank = db): Promise<boolean> {
+  const { schluessel } = await holeSchluessel(datenbank)
+  return entschluesseleBytes(schluessel, ausBytes(geheim), { tabelle: BILDER, id }).then(() => true, () => false)
+}
+
 async function oeffne<T>(schluessel: CryptoKey, { id, angelegtAm, geheim }: VerschlossenerInhalt): Promise<Inhalt<T>> {
   try {
     return { id, angelegtAm, lesbar: true, wert: await entschluessele<T>(schluessel, packeAus(geheim), { tabelle: TABELLE, id }) }

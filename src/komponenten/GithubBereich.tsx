@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type FormEvent } from 'react'
 import { sichereAufGithub, verbinde } from '../daten/github'
 import { ABSTAENDE, abstandVon, ladeZugang, setzeAbstand, trenne, type Abstand } from '../daten/sicherungszugang'
+import { GithubHolen } from './GithubHolen'
 import { useSchluesselstand } from './useSchluesselstand'
 import { useVersuch } from './useVersuch'
 
@@ -49,6 +50,7 @@ export function GithubBereich() {
           {!offen && <p className="leise">Zum Sichern muss dieses Gerät angemeldet und freigeschaltet sein.</p>}
           <div className="knopfzeile">
             <button type="button" disabled={laeuft || !offen} onClick={() => void versuche(() => sichereAufGithub())}>{laeuft ? 'Bitte warten …' : 'Jetzt sichern'}</button>
+            <GithubHolen gesperrt={laeuft || !offen} />
             <button type="button" className="zweit" disabled={laeuft} onClick={() => { setRepository(zugang.repository); setNeuerToken(true) }}>Neuer Token</button>
             <button type="button" className="zweit" disabled={laeuft} onClick={() => void versuche(() => trenne())}>Trennen</button>
           </div>
