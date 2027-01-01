@@ -42,7 +42,7 @@ export function KontoBereich() {
       {fehler && <p role="alert" className="fehler">Das hat nicht geklappt. {fehler}</p>}
       {fragtNach && (
         <Dialog titel="Wirklich abmelden?" onSchliessen={() => setFragtNach(false)}>
-          <p>Dabei wird alles gelöscht, was die App auf diesem Gerät gespeichert hat. Was schon abgeglichen ist, kommt nach dem Anmelden wieder. Danach brauchst du zum Freischalten wieder dein Geheimwort.</p>
+          <p>Dabei wird alles gelöscht, was die App auf diesem Gerät gespeichert hat. Was schon abgeglichen ist, kommt nach dem Anmelden wieder. Danach brauchst du zum Freischalten wieder dein Geheimwort. Ein eingerichteter Zugang zu GitHub bleibt gespeichert, bis du ihn dort trennst.</p>
           <div className="knopfzeile">
             <button type="button" className="zweit" onClick={() => setFragtNach(false)}>Abbrechen</button>
             <button type="button" className="gefahr" onClick={() => { setFragtNach(false); void versuche(abmelden) }}>Abmelden und löschen</button>

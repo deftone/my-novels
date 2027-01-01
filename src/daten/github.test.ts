@@ -1,0 +1,219 @@
+import 'fake-indexeddb/auto'
+import { createHash } from 'node:crypto'
+import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
+import { AppDatenbank } from './db'
+import { leseRepository, sichereAufGithub, verbinde, type Umgebung } from './github'
+import { bereiteVor, speichereNeuenSchluessel, type Vorbereitung } from './schluessel'
+import { ladeZugang, trenne, Zugangsdatenbank } from './sicherungszugang'
+import { entferneBild, ersetzeBild, ladeBild, legeAb, lies } from './tresor'
+import { oeffnePaket } from './verschluesselung'
+
+const GEHEIMWORT = 'lampe wolke dachs trompete'
+const START = new Date('2026-12-24T12:00:00Z')
+const nach = (tage: number) => new Date(START.getTime() + tage * 86_400_000)
+const summe = (b: Buffer) => createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex')
+const ausBase64 = (t: string) => new Uint8Array(Buffer.from(t, 'base64'))
+
+/** Ein nachgebautes GitHub im Speicher, das sich wie die echte Schnittstelle an die Prüfsummen hält. */
+class Nachbau {
+  privat = true
+  /** Antwortet auf passende Aufrufe mit diesem Status. */
+  stoerung?: { bei: RegExp; status: number }
+  offline = false
+  aufrufe: string[] = []
+  blobs = new Map<string, Buffer>()
+  baeume = new Map<string, Map<string, string>>()
+  commits = new Map<string, { baum: string; eltern: string[] }>()
+  kopf = 'c0'
+
+  constructor() {
+    this.baeume.set('b0', new Map([['README.md', this.lege(Buffer.from('Hallo'))]]))
+    this.commits.set('c0', { baum: 'b0', eltern: [] })
+  }
+  lege(inhalt: Buffer) { const s = summe(inhalt); this.blobs.set(s, inhalt); return s }
+  get dateien() { return this.baeume.get(this.commits.get(this.kopf)!.baum)! }
+  get daten() { return JSON.parse(this.blobs.get(this.dateien.get('sicherung/daten.json')!)!.toString()) }
+  get bilder() { return [...this.dateien.keys()].filter((p) => p.startsWith('sicherung/bilder/')) }
+  anzahl(teil: string) { return this.aufrufe.filter((a) => a.includes(teil)).length }
+
+  holen = (async (adresse: string, o: RequestInit) => {
+    if (this.offline) throw new TypeError('Failed to fetch')
+    const pfad = adresse.replace('https://api.github.com/repos/ich/geheim', '')
+    const aufruf = `${o.method} ${pfad}`
+    this.aufrufe.push(aufruf)
+    if ((o.headers as Record<string, string>).Authorization !== 'Bearer github_pat_1') return new Response('{}', { status: 401 })
+    if (this.stoerung?.bei.test(aufruf)) return new Response('{}', { status: this.stoerung.status })
+    return Response.json(this.antworte(aufruf, o.body ? JSON.parse(o.body as string) : undefined))
+  }) as typeof fetch
+
+  private antworte(aufruf: string, i: any): unknown {
+    const letzter = aufruf.split('/').at(-1)!.replace('?recursive=1', '')
+    if (aufruf === 'GET ') return { private: this.privat, default_branch: 'main' }
+    if (aufruf === 'GET /git/ref/heads/main') return { object: { sha: this.kopf } }
+    if (aufruf.startsWith('GET /git/commits/')) return { tree: { sha: this.commits.get(letzter)!.baum } }
+    if (aufruf.startsWith('GET /git/trees/')) {
+      return { truncated: false, tree: [...this.baeume.get(this.commits.get(letzter)?.baum ?? letzter)!].map(([path, sha]) => ({ path, sha })) }
+    }
+    if (aufruf === 'POST /git/blobs') return { sha: this.lege(Buffer.from(i.content, 'base64')) }
+    if (aufruf === 'POST /git/trees') {
+      const neu = new Map(this.baeume.get(i.base_tree)!)
+      for (const d of i.tree) {
+        if (d.sha === null) neu.delete(d.path)
+        else neu.set(d.path, d.sha ?? this.lege(Buffer.from(d.content)))
+      }
+      this.baeume.set(`b${this.baeume.size}`, neu)
+      return { sha: `b${this.baeume.size - 1}` }
+    }
+    if (aufruf === 'POST /git/commits') {
+      this.commits.set(`c${this.commits.size}`, { baum: i.tree, eltern: i.parents })
+      return { sha: `c${this.commits.size - 1}` }
+    }
+    if (aufruf === 'PATCH /git/refs/heads/main') { this.kopf = i.sha; return {} }
+    throw new Error(`Unerwarteter Aufruf: ${aufruf}`)
+  }
+}
+
+let vorbereitet: Vorbereitung
+let datenbank: AppDatenbank
+let zugaenge: Zugangsdatenbank
+let hub: Nachbau
+let umgebung: Umgebung
+const schalteFrei = (d: AppDatenbank) => speichereNeuenSchluessel(vorbereitet, d, { holeNeuestes: async () => {}, hatSchluessel: async () => false })
+beforeAll(async () => { vorbereitet = await bereiteVor(GEHEIMWORT) })
+beforeEach(async () => {
+  datenbank = new AppDatenbank('test-github')
+  zugaenge = new Zugangsdatenbank('test-github-zugang')
+  hub = new Nachbau()
+  umgebung = { datenbank, zugaenge, holen: hub.holen }
+  await schalteFrei(datenbank)
+})
+afterEach(async () => { await Promise.all([datenbank.delete(), zugaenge.delete()]) })
+
+const bild = (text: string) => new Blob([text], { type: 'image/jpeg' })
+const verbinden = () => verbinde('ich/geheim', 'github_pat_1', umgebung)
+const sichern = (tag = 0) => sichereAufGithub(nach(tag), umgebung)
+
+it('versteht Name und Adresse des Repositorys', () => {
+  for (const t of [' ich/geheim ', 'https://github.com/ich/geheim.git', 'https://github.com/ich/geheim/']) expect(leseRepository(t)).toBe('ich/geheim')
+  for (const t of ['geheim', 'ich/geheim/../fremd']) expect(leseRepository(t)).toBeUndefined()
+})
+
+it('lehnt öffentliche und leere Repositorys und falsche Token ab, ohne etwas zu speichern', async () => {
+  await expect(verbinde('ich/geheim', 'falsch', umgebung)).rejects.toThrow('abgelaufen')
+  hub.stoerung = { bei: /ref/, status: 409 }
+  await expect(verbinden()).rejects.toThrow('README')
+  hub.stoerung = undefined
+  hub.privat = false
+  await expect(verbinden()).rejects.toThrow('öffentlich')
+  expect(await ladeZugang(zugaenge)).toBeUndefined()
+})
+
+it('lässt sich auf einem leeren Gerät nur mit dem Geheimwort wieder öffnen', async () => {
+  await legeAb('buecher', { titel: 'Der Drache' }, datenbank)
+  const bildId = await ersetzeBild('b/titelbild', bild('Drachenbild'), datenbank)
+  await verbinden()
+  await sichern()
+
+  const { schluesselpakete: [satz], inhalte, bilder } = hub.daten
+  const neu = new AppDatenbank('test-github-neu')
+  try {
+    const pakete = satz.pakete.map((p: any) => ({ ...p, salt: ausBase64(p.salt), iv: ausBase64(p.iv), daten: ausBase64(p.daten) }))
+    await neu.schluesselpakete.add({ ...satz, pakete })
+    await neu.inhalte.bulkAdd(inhalte)
+    await neu.bilder.add({ ...bilder[0], geheim: new Uint8Array(hub.blobs.get(hub.dateien.get(`sicherung/bilder/${bildId}.bin`)!)!) })
+    await expect(oeffnePaket(pakete[0], 'ganz falsches geheimwort')).rejects.toThrow()
+    await neu.geraeteschluessel.put({ id: 'daten', satzId: satz.id, schluessel: await oeffnePaket(pakete[0], GEHEIMWORT) })
+    expect(await lies('buecher', neu)).toMatchObject([{ lesbar: true, wert: { titel: 'Der Drache' } }])
+    const stand = await ladeBild('b/titelbild', neu)
+    expect(stand && 'bild' in stand && await stand.bild.text()).toBe('Drachenbild')
+  } finally {
+    await neu.delete()
+  }
+})
+
+it('enthält keinen Klartext, keinen Token und nichts, was Dexie Cloud ergänzt', async () => {
+  const id = await legeAb('buecher', { titel: 'Drache' }, datenbank)
+  await datenbank.inhalte.update(id, { owner: 'mail@example.com' } as object)
+  await ersetzeBild('b/titelbild', bild('Drachenbild'), datenbank)
+  await verbinden()
+  await sichern()
+  const text = [...hub.dateien.values()].map((s) => hub.blobs.get(s)!.toString('latin1')).join()
+  const geheimtexte = hub.daten.inhalte.flatMap((i: any) => i.geheim).map((s: string) => atob(s)).join()
+  expect(text + geheimtexte).not.toMatch(/Drache|titel"|github_pat|example\.com|geraeteschluessel/)
+  expect(text).not.toContain(GEHEIMWORT)
+})
+
+it('sichert jede Tabelle, die abgeglichen wird', async () => {
+  await verbinden()
+  await sichern()
+  // Wer eine Tabelle ergänzt, muss sie auch in leseStand aufnehmen.
+  const tabellen = datenbank.tables.map((t) => t.name).filter((n) => n !== 'geraeteschluessel')
+  expect(Object.keys(hub.daten)).toEqual(expect.arrayContaining(tabellen))
+})
+
+it('legt alles in einem Commit ab, lädt nur neue Bilder hoch und entfernt gelöschte', async () => {
+  await ersetzeBild('a/titelbild', bild('a'), datenbank)
+  await ersetzeBild('b/titelbild', bild('b'), datenbank)
+  await verbinden()
+  await sichern()
+  expect(hub.commits.get(hub.kopf)!.eltern).toEqual(['c0'])
+  expect([hub.dateien.has('README.md'), hub.bilder.length, hub.anzahl('POST /git/blobs')]).toEqual([true, 2, 2])
+  await ersetzeBild('a/titelbild', bild('a2'), datenbank)
+  await entferneBild('b/titelbild', datenbank)
+  await sichern(1)
+  expect([hub.bilder.length, hub.anzahl('POST /git/blobs')]).toEqual([1, 3])
+})
+
+it('zählt Bilder, die noch unterwegs sind, und holt sie beim nächsten Mal nach', async () => {
+  const id = await ersetzeBild('a/titelbild', bild('a'), datenbank)
+  const geheim = (await datenbank.bilder.get(id))!.geheim
+  await datenbank.bilder.update(id, { geheim: { verweis: 1 } as never })
+  await verbinden()
+  await sichern()
+  expect((await ladeZugang(zugaenge))!.fehlendeBilder).toBe(1)
+  await datenbank.bilder.update(id, { geheim })
+  await sichern(1)
+  expect([(await ladeZugang(zugaenge))!.fehlendeBilder, hub.bilder.length]).toEqual([0, 1])
+})
+
+it('sichert nie ein Gerät, das nicht freigeschaltet ist', async () => {
+  await verbinden()
+  await datenbank.geraeteschluessel.clear()
+  await expect(sichern()).rejects.toThrow('freigeschaltet')
+  await datenbank.schluesselpakete.clear()
+  await expect(sichern()).rejects.toThrow('freigeschaltet')
+  expect(hub.anzahl('POST')).toBe(0)
+})
+
+it('lässt bei einem Abbruch die vorige Sicherung stehen und merkt sich den Grund', async () => {
+  await verbinden()
+  await sichern()
+  const vorher = hub.kopf
+  hub.stoerung = { bei: /PATCH/, status: 403 }
+  await expect(sichern(1)).rejects.toThrow('Read and write')
+  expect(hub.kopf).toBe(vorher)
+  expect(await ladeZugang(zugaenge)).toMatchObject({ letzteSicherung: START.toISOString(), fehler: expect.stringContaining('Contents') })
+  hub.stoerung = undefined
+  hub.offline = true
+  await expect(sichern(1)).rejects.toThrow('online')
+  hub.offline = false
+  await sichern(1)
+  expect((await ladeZugang(zugaenge))!.fehler).toBeUndefined()
+})
+
+it('sichert nicht, wenn das Repository öffentlich geworden oder die Verbindung getrennt ist', async () => {
+  await verbinden()
+  hub.privat = false
+  await expect(sichern()).rejects.toThrow('öffentlich')
+  await trenne(zugaenge)
+  await expect(sichern()).rejects.toThrow('eingerichtet')
+  expect(hub.anzahl('POST')).toBe(0)
+})
+
+it('startet bei gleichzeitigen Aufrufen nur eine Sicherung und behält beim neuen Token den Zeitpunkt', async () => {
+  await verbinden()
+  await Promise.all([sichern(), sichern()])
+  expect(hub.anzahl('PATCH')).toBe(1)
+  await verbinden()
+  expect((await ladeZugang(zugaenge))!.letzteSicherung).toBe(START.toISOString())
+})

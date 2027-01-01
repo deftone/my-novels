@@ -1,0 +1,150 @@
+import { db, type AppDatenbank } from './db'
+import { VerstaendlicherFehler } from './fehler'
+import { alsBase64, leseBild, leseStand } from './sicherung'
+import { ladeZugang, zugangsdb, type GithubZugang, type Zugangsdatenbank } from './sicherungszugang'
+
+/** Sicherung in ein privates GitHub-Repository. Vorlage ist github.ts aus der Koch-App. */
+
+const DATEN = 'sicherung/daten.json'
+const BILD_PFAD = /^sicherung\/bilder\/[\w-]+\.bin$/
+const bildpfad = (id: string) => `sicherung/bilder/${id}.bin`
+const FRIST_MS = 60_000
+
+type Holen = typeof fetch
+type Anfrage = <T>(methode: 'GET' | 'POST' | 'PATCH', pfad: string, inhalt?: unknown) => Promise<T>
+
+/** Womit gearbeitet wird. Tests setzen hier eigene Datenbanken und ein nachgebautes GitHub ein. */
+export interface Umgebung {
+  datenbank: AppDatenbank
+  zugaenge: Zugangsdatenbank
+  holen: Holen
+}
+const ECHT: Umgebung = { datenbank: db, zugaenge: zugangsdb, holen: (...a) => fetch(...a) }
+
+/** Nimmt „besitzer/name“ oder die ganze Adresse und liefert „besitzer/name“. */
+export function leseRepository(eingabe: string): string | undefined {
+  const text = eingabe.trim().replace(/^https:\/\/github\.com\//i, '').replace(/\/$/, '').replace(/\.git$/, '')
+  return /^[\w-]+\/[\w.-]+$/.test(text) ? text : undefined
+}
+
+/** Prüft den Zugang und speichert ihn erst, wenn er funktioniert. */
+export async function verbinde(eingabe: string, token: string, { zugaenge, holen }: Umgebung = ECHT): Promise<void> {
+  const repository = leseRepository(eingabe)
+  if (!repository) throw new VerstaendlicherFehler('Bitte gib das Repository als „besitzer/name“ ein.')
+  if (!/^[\w-]+$/.test(token.trim())) throw new VerstaendlicherFehler('Das sieht nicht wie ein Token aus. Bitte kopiere ihn noch einmal.')
+  const zugang: GithubZugang = { id: 'haupt', repository, token: token.trim() }
+  const frage = anfrage(zugang, holen)
+  await ladeKopf(frage, await ladeZweig(frage))
+  await zugaenge.transaction('rw', zugaenge.github, async () => {
+    const alt = await ladeZugang(zugaenge)
+    await zugaenge.github.put(alt?.repository === repository
+      ? { ...zugang, letzteSicherung: alt.letzteSicherung, fehlendeBilder: alt.fehlendeBilder } : zugang)
+  })
+}
+
+let laufend: Promise<void> | undefined
+
+/** Sichert auf GitHub. Läuft schon eine Sicherung, wird auf diese gewartet. */
+export function sichereAufGithub(jetzt = new Date(), umgebung: Umgebung = ECHT): Promise<void> {
+  laufend ??= sichere(jetzt, umgebung).finally(() => { laufend = undefined })
+  return laufend
+}
+
+async function sichere(jetzt: Date, { datenbank, zugaenge, holen }: Umgebung): Promise<void> {
+  const zugang = await ladeZugang(zugaenge)
+  if (!zugang) throw new VerstaendlicherFehler('GitHub ist noch nicht eingerichtet.')
+  let fehlendeBilder: number
+  try {
+    fehlendeBilder = await ladeHoch(anfrage(zugang, holen), datenbank, jetzt)
+  } catch (e) {
+    const fehler = e instanceof VerstaendlicherFehler ? e : new VerstaendlicherFehler('Die Sicherung auf GitHub hat nicht geklappt.', { cause: e })
+    await zugaenge.github.update('haupt', { fehler: fehler.message })
+    throw fehler
+  }
+  // update statt put: Wurde GitHub inzwischen getrennt, darf der Zugang nicht wiederkommen.
+  await zugaenge.github.update('haupt', { letzteSicherung: jetzt.toISOString(), fehlendeBilder, fehler: undefined })
+}
+
+/**
+ * Legt einen einzigen Commit mit allen Änderungen an. Erst der letzte Aufruf macht ihn gültig,
+ * bei einem Abbruch bleibt also die vorige Sicherung stehen. Ergibt die Zahl der Bilder, die noch fehlen.
+ */
+async function ladeHoch(frage: Anfrage, datenbank: AppDatenbank, jetzt: Date): Promise<number> {
+  const zweig = await ladeZweig(frage)
+  const kopf = await ladeKopf(frage, zweig)
+  const { tree } = await frage<{ tree: { sha: string } }>('GET', `/git/commits/${kopf}`)
+  const { tree: dateien, truncated } =
+    await frage<{ tree: { path: string }[]; truncated: boolean }>('GET', `/git/trees/${tree.sha}?recursive=1`)
+  if (truncated) throw new VerstaendlicherFehler('Im Repository liegen zu viele Dateien.')
+
+  const stand = await leseStand(jetzt, datenbank)
+  const vorhanden = new Set(dateien.map((d) => d.path))
+  const gebraucht = new Set(stand.bilder.map((b) => bildpfad(b.id)))
+  const aenderungen: object[] = []
+  let fehlend = 0
+  for (const { id } of stand.bilder) {
+    // Ein Bild wird nie geändert, nur durch ein neues mit neuer ID ersetzt. Was schon da ist, bleibt deshalb.
+    if (vorhanden.has(bildpfad(id))) continue
+    const bytes = await leseBild(id, datenbank)
+    if (!bytes) { fehlend++; continue }
+    const { sha } = await frage<{ sha: string }>('POST', '/git/blobs', { content: alsBase64(bytes), encoding: 'base64' })
+    aenderungen.push({ path: bildpfad(id), mode: '100644', type: 'blob', sha })
+  }
+  // Gelöschte Bilder verschwinden aus dem neuen Stand, in älteren Commits bleiben sie erhalten.
+  for (const pfad of vorhanden) {
+    if (BILD_PFAD.test(pfad) && !gebraucht.has(pfad)) aenderungen.push({ path: pfad, mode: '100644', type: 'blob', sha: null })
+  }
+  aenderungen.push({ path: DATEN, mode: '100644', type: 'blob', content: JSON.stringify(stand, null, 1) })
+
+  const baum = await frage<{ sha: string }>('POST', '/git/trees', { base_tree: tree.sha, tree: aenderungen })
+  const commit = await frage<{ sha: string }>('POST', '/git/commits', {
+    message: `Sicherung vom ${jetzt.toLocaleDateString('de-DE')}`, tree: baum.sha, parents: [kopf],
+  })
+  await frage('PATCH', `/git/refs/heads/${zweig}`, { sha: commit.sha })
+  return fehlend
+}
+
+/** Liefert den Hauptzweig. In ein öffentliches Repository darf nie gesichert werden, deshalb jedes Mal prüfen. */
+async function ladeZweig(frage: Anfrage): Promise<string> {
+  const info = await frage<{ private: boolean; default_branch: string }>('GET', '')
+  if (info.private !== true) throw new VerstaendlicherFehler('Das Repository ist öffentlich. Bitte stelle es auf GitHub auf „Private“.')
+  return info.default_branch
+}
+
+async function ladeKopf(frage: Anfrage, zweig: string): Promise<string> {
+  return (await frage<{ object: { sha: string } }>('GET', `/git/ref/heads/${zweig}`)).object.sha
+}
+
+function anfrage(zugang: GithubZugang, holen: Holen): Anfrage {
+  return async <T>(methode: string, pfad: string, inhalt?: unknown): Promise<T> => {
+    let antwort: Response
+    try {
+      antwort = await holen(`https://api.github.com/repos/${zugang.repository}${pfad}`, {
+        method: methode,
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${zugang.token}`,
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+        body: inhalt === undefined ? undefined : JSON.stringify(inhalt),
+        // GitHub erlaubt dem Browser, Antworten eine Minute aufzuheben. Ein veralteter Stand ließe das Hochladen scheitern.
+        cache: 'no-store',
+        signal: AbortSignal.timeout(FRIST_MS),
+      })
+    } catch (e) {
+      throw new VerstaendlicherFehler('GitHub ist nicht erreichbar. Bist du online?', { cause: e })
+    }
+    if (!antwort.ok) throw new VerstaendlicherFehler(erklaere(antwort.status))
+    return await antwort.json() as T
+  }
+}
+
+function erklaere(status: number): string {
+  switch (status) {
+    case 401: return 'GitHub nimmt den Token nicht an. Vermutlich ist er abgelaufen. Bitte erstelle einen neuen und trage ihn in den Einstellungen ein.'
+    case 403: return 'Der Token darf hier nicht schreiben. Er braucht bei „Contents“ die Berechtigung „Read and write“.'
+    case 404: return 'Das Repository wurde nicht gefunden, oder der Token gilt nicht dafür.'
+    case 409: return 'Das Repository ist noch leer. Lege auf GitHub zuerst eine README-Datei an.'
+    default: return `GitHub meldet einen Fehler (${status}). Bitte versuche es später noch einmal.`
+  }
+}

@@ -1,3 +1,4 @@
+import { GithubBereich } from '../komponenten/GithubBereich'
 import { KontoBereich } from '../komponenten/KontoBereich'
 import { SchluesselBereich } from '../komponenten/SchluesselBereich'
 import { Zurueck } from '../komponenten/Zurueck'
@@ -11,6 +12,7 @@ export function EinstellungenSeite() {
       </header>
       <KontoBereich />
       <SchluesselBereich />
+      <GithubBereich />
     </>
   )
 }
