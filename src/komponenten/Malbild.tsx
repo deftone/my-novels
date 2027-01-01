@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { memo, useEffect, useRef, useState } from 'react'
 import type { Groesse } from '../daten/ausschnitt'
 import { RASTER, type GespeicherterStrich, type Strich } from '../daten/striche'
+import { Dialog } from './Dialog'
 import { alsDicke, ARTEN, FARBEN, radiere, type Strichart } from './malwerkzeug'
 import { musterpfad } from './muster'
 import { strichpfad } from './strichpfad'
@@ -33,6 +34,9 @@ const alsPunkt = ({ x, y }: Punkt): [number, number] => [Math.round(x * RASTER),
 export function Malbild({ adresse, zeichnung }: { adresse: string; zeichnung: Zeichnung }) {
   const gespeichert = useLiveQuery(() => zeichnung.lade())
   const [malt, setMalt] = useState(false)
+  /** Nur zum Ansehen ausgeblendet, beim nächsten Öffnen ist alles wieder da. */
+  const [versteckt, setVersteckt] = useState(false)
+  const [fragtNach, setFragtNach] = useState(false)
   /** Der Strich, der gerade entsteht. */
   const [offen, setOffen] = useState<Strich>()
   const aktuell = useRef<Strich>(undefined)
@@ -113,27 +117,31 @@ export function Malbild({ adresse, zeichnung }: { adresse: string; zeichnung: Ze
     zeigeZug(new Map())
   }
 
+  /** Zeigt sofort das Ergebnis und speichert es danach. */
+  function ersetze(neu: ReadonlyMap<string, GespeicherterStrich[]>) {
+    const vergiss = () => setErsetzt((alle) => new Map([...alle].filter(([id]) => !neu.has(id))))
+    setErsetzt((alle) => new Map([...alle, ...neu]))
+    void versuche(async () => {
+      try {
+        const stelleWiederHer = await zeichnung.ersetze(neu)
+        merke(async () => {
+          await stelleWiederHer()
+          vergiss()
+        })
+      } catch (e) {
+        vergiss()
+        throw e
+      }
+    })
+  }
+
   const radierstift: Stift = {
     beginne: radiereBis,
     bewege: (stellen, m) => radiereBis(stellen.at(-1)!, m),
     beende: () => {
       const neu = new Map([...zugJetzt.current].map(([id, reste]) => [id, reste.map((strich) => ({ id: crypto.randomUUID(), strich }))]))
       beendeZug()
-      if (neu.size === 0) return
-      const vergiss = () => setErsetzt((alle) => new Map([...alle].filter(([id]) => !neu.has(id))))
-      setErsetzt((alle) => new Map([...alle, ...neu]))
-      void versuche(async () => {
-        try {
-          const stelleWiederHer = await zeichnung.ersetze(neu)
-          merke(async () => {
-            await stelleWiederHer()
-            vergiss()
-          })
-        } catch (e) {
-          vergiss()
-          throw e
-        }
-      })
+      if (neu.size > 0) ersetze(neu)
     },
     brichAb: beendeZug,
   }
@@ -186,7 +194,7 @@ export function Malbild({ adresse, zeichnung }: { adresse: string; zeichnung: Ze
     <div className="malbild">
       <div className="malflaeche">
         <ZoomBild adresse={adresse} stift={malt ? radiert ? radierstift : stift : undefined} auflage={(bild) => (
-          <svg className="gemaltes" viewBox={`0 0 ${bild.breite} ${bild.hoehe}`} aria-hidden="true">
+          !versteckt && <svg className="gemaltes" viewBox={`0 0 ${bild.breite} ${bild.hoehe}`} aria-hidden="true">
             {sichtbar.flatMap((s) => (zug.get(s.id) ?? [s.strich]).map((strich, i) => <Strichbild key={`${s.id}/${i}`} strich={strich} bild={bild} />))}
             {unterwegs.filter((u) => !u.id || !da.has(u.id)).map((u) => <Strichbild key={u.nr} strich={u.strich} bild={bild} />)}
             {offen && <Strichbild strich={offen} bild={bild} />}
@@ -196,7 +204,16 @@ export function Malbild({ adresse, zeichnung }: { adresse: string; zeichnung: Ze
         {malt && (fehler
           ? <p className="malhinweis" role="alert">{fehler}</p>
           : schritte.length === 0 && !offen && <p className="malhinweis">Male mit dem Apple Pencil. Zwei Finger verschieben und zoomen.</p>)}
-        {!malt && <button type="button" className="symbolknopf malknopf" aria-label="Malen" onClick={() => setMalt(true)}><Symbol name="stift" /></button>}
+        {!malt && (
+          <div className="malknoepfe">
+            {sichtbar.length > 0 && (
+              <button type="button" className="symbolknopf" aria-label={versteckt ? 'Gemaltes einblenden' : 'Gemaltes ausblenden'} onClick={() => setVersteckt(!versteckt)}>
+                <Symbol name={versteckt ? 'augeZu' : 'auge'} />
+              </button>
+            )}
+            <button type="button" className="symbolknopf" aria-label="Malen" onClick={() => { setVersteckt(false); setMalt(true) }}><Symbol name="stift" /></button>
+          </div>
+        )}
       </div>
       {malt && (
         <div className="malleiste">
@@ -219,9 +236,19 @@ export function Malbild({ adresse, zeichnung }: { adresse: string; zeichnung: Ze
           <div className="farben">
             <button type="button" className="symbolknopf" aria-label="Radierer" aria-pressed={radiert} onClick={() => setRadiert(!radiert)}><Symbol name="radierer" /></button>
             <button type="button" className="symbolknopf" aria-label="Rückgängig" disabled={laeuft || schritte.length === 0} onClick={nimmZurueck}><Symbol name="rueckgaengig" /></button>
+            <button type="button" className="symbolknopf" aria-label="Alles Gemalte löschen" disabled={laeuft || sichtbar.length === 0} onClick={() => setFragtNach(true)}><Symbol name="papierkorb" /></button>
             <button type="button" className="fertig" onClick={() => setMalt(false)}>Fertig</button>
           </div>
         </div>
+      )}
+      {fragtNach && (
+        <Dialog titel="Alles Gemalte löschen?" onSchliessen={() => setFragtNach(false)}>
+          <p>Alles, was auf diese Karte gemalt ist, wird auf allen Geräten gelöscht. Die Karte selbst bleibt. Mit „Rückgängig“ kannst du es zurückholen, solange die Karte offen ist.</p>
+          <div className="knopfzeile">
+            <button type="button" className="zweit" autoFocus onClick={() => setFragtNach(false)}>Behalten</button>
+            <button type="button" className="gefahr" disabled={laeuft} onClick={() => { setFragtNach(false); ersetze(new Map(sichtbar.map((s) => [s.id, []]))) }}>Alles löschen</button>
+          </div>
+        </Dialog>
       )}
     </div>
   )

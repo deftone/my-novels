@@ -7,8 +7,9 @@ export function Dialog({ titel, children, onSchliessen }: { titel: string; child
     if (!ref.current?.open) ref.current?.showModal()
   }, [])
   return (
+    // stopPropagation: React reicht „cancel“ nach oben weiter, in der Großansicht schlösse sich sonst auch die Karte.
     // „cancel“ kommt nur, wenn der Mensch schließt (Escape), nicht wenn die App den Dialog entfernt.
-    <dialog ref={ref} aria-label={titel} onCancel={(e) => { e.preventDefault(); onSchliessen() }}>
+    <dialog ref={ref} aria-label={titel} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); onSchliessen() }}>
       <h2>{titel}</h2>
       {children}
     </dialog>
