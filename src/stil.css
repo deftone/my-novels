@@ -131,11 +131,15 @@ h2, .untertitel, .tesa { width: fit-content; background: var(--klebestreifen); t
 .grossansicht .malflaeche .malknopf { top: auto; right: .75rem; bottom: .75rem; }
 .malhinweis { position: absolute; right: 0; bottom: .75rem; left: 0; width: fit-content; max-width: calc(100% - 1.5rem); margin: 0 auto; padding: .4rem .75rem; font-size: .875rem; color: #fff; background: rgb(0 0 0 / .6); border-radius: .6rem; pointer-events: none; }
 /* Liegt unter dem Bild und nicht darauf, damit sich auch am unteren Rand malen lässt. */
-.malleiste { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem; padding: .6rem .75rem; background: #3a342f; color: #fff; user-select: none; -webkit-user-select: none; }
-.farben { display: flex; gap: .5rem; }
+.malleiste { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem .9rem; padding: .6rem .75rem; background: #3a342f; color: #fff; user-select: none; -webkit-user-select: none; }
+.farben { display: flex; align-items: center; gap: .5rem; }
 .farbe { flex: none; width: 2.5rem; height: 2.5rem; min-height: 0; padding: 0; border: 2px solid #8a827a; border-radius: 50%; }
 .farbe[aria-pressed='true'] { border-color: #3a342f; outline: 3px solid #fff; }
-.dicke { flex: 0 1 14rem; display: flex; align-items: center; gap: .6rem; }
+.strichart { flex: none; display: grid; place-items: center; width: 3rem; height: 2.5rem; min-height: 0; padding: 0; background: rgb(0 0 0 / .35); color: #fff; border-radius: .6rem; }
+.strichart svg { width: 2.2rem; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; }
+.strichart[aria-pressed='true'] { background: #fff; color: #1d1a17; }
+.radierer { fill: rgb(255 255 255 / .35); stroke: #1d1a17; }
+.dicke { flex: 1 1 10rem; max-width: 14rem; display: flex; align-items: center; gap: .6rem; }
 .dicke input { flex: 1; padding: 0; border: 0; background: none; accent-color: #fff; }
 .probe { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; background: #b9b0a6; border-radius: .5rem; }
 .probe span { aspect-ratio: 1; border-radius: 50%; }

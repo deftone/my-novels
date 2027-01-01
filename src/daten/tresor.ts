@@ -117,17 +117,30 @@ export async function entferneMitAllem(id: string, pfad: string, datenbank: AppD
   })
 }
 
-/** Löscht Inhalte, unter denen nichts weiter liegt. Die Rückgabe legt sie unverändert an ihre alte Stelle zurück. */
-export async function nimmHeraus(ids: string[], datenbank: AppDatenbank = db): Promise<() => Promise<void>> {
+/**
+ * Ersetzt jeden Inhalt durch die angegebenen neuen, ohne neue wird er nur gelöscht. Sie stehen in der Liste an seiner Stelle.
+ * Nur für Inhalte, unter denen nichts weiter liegt. Die Rückgabe stellt den alten Stand mit denselben IDs wieder her.
+ */
+export async function ersetze(neu: ReadonlyMap<string, { id: string; wert: unknown }[]>, datenbank: AppDatenbank = db): Promise<() => Promise<void>> {
+  const { schluessel, satzId } = await holeSchluessel(datenbank)
+  const verpackt = new Map<string, { id: string; geheim: string[] }[]>()
+  for (const [alteId, inhalte] of neu) {
+    verpackt.set(alteId, await Promise.all(inhalte.map(async ({ id, wert }) => ({ id, geheim: verpacke(await verschluessele(schluessel, wert, { tabelle: TABELLE, id })) }))))
+  }
+  const alteIds = [...neu.keys()]
   const saetze = await datenbank.transaction('rw', datenbank.inhalte, async () => {
-    const da = (await datenbank.inhalte.bulkGet(ids)).filter((s) => s !== undefined)
-    await datenbank.inhalte.bulkDelete(ids)
+    // Was ein anderes Gerät inzwischen gelöscht hat, bleibt gelöscht und bekommt auch keinen Ersatz.
+    const da = (await datenbank.inhalte.bulkGet(alteIds)).filter((s) => s !== undefined)
+    await datenbank.inhalte.bulkDelete(alteIds)
+    await datenbank.inhalte.bulkAdd(da.flatMap(({ id: alteId, gehoertZu, angelegtAm, reihenfolge }) =>
+      verpackt.get(alteId)!.map(({ id, geheim }) => ({ id, gehoertZu, angelegtAm, reihenfolge, satzId, geheim }))))
     // Nur die eigenen Felder, Dexie Cloud hängt noch welche an.
     return da.map(({ id, gehoertZu, angelegtAm, reihenfolge, satzId, geheim }) => ({ id, gehoertZu, angelegtAm, reihenfolge, satzId, geheim }))
   })
   return () => datenbank.transaction('rw', datenbank.inhalte, async () => {
+    await datenbank.inhalte.bulkDelete([...neu.values()].flat().map((n) => n.id))
     const vorhanden = await datenbank.inhalte.bulkGet(saetze.map((s) => s.id))
-    await datenbank.inhalte.bulkAdd(saetze.filter((_, i) => !vorhanden[i]))
+    await datenbank.inhalte.bulkAdd(saetze.filter((_, k) => !vorhanden[k]))
   })
 }
 

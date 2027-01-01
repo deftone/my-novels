@@ -12,25 +12,80 @@ const DICK = 0.04
 /** Der Regler geht von 0 bis 1. Er wächst im Verhältnis, damit sich auch feine Striche genau einstellen lassen. */
 export const alsDicke = (regler: number): number => DUENN * (DICK / DUENN) ** regler
 
-/** Ob der Radierer auf dem Weg von `a` nach `b` den Strich berührt. `radius` ist ein Anteil der Bildbreite, `verhaeltnis` Höhe durch Breite. */
-export function trifft(strich: Strich, a: Punkt, b: Punkt, radius: number, verhaeltnis: number): boolean {
+export const ARTEN = ['durchgezogen', 'gestrichelt', 'gepunktet'] as const
+export type Strichart = typeof ARTEN[number]
+
+/** Kürzere Reste (Anteil der Bildbreite) sähe man nur noch als Krümel. */
+const KRUEMEL = 0.001
+
+/**
+ * Was vom Strich bleibt, wenn der Radierer von `a` nach `b` fährt. undefined, wenn er ihn nicht berührt.
+ * `radius` ist ein Anteil der Bildbreite, `verhaeltnis` Höhe durch Breite.
+ */
+export function radiere(strich: Strich, a: Punkt, b: Punkt, radius: number, verhaeltnis: number): Strich[] | undefined {
+  // Die Enden sind rund und ragen um die halbe Dicke hinaus. So ist die Lücke am Ende genau so breit wie der Radierer.
   const reichweite = radius + strich.dicke / 2
   const [von, bis] = [a, b].map((p) => ({ x: p.x, y: p.y * verhaeltnis })) as [Punkt, Punkt]
-  const punkt = (i: number): Punkt => ({ x: strich.punkte[i]! / RASTER, y: strich.punkte[i + 1]! / RASTER * verhaeltnis })
-  let vorher = punkt(0)
-  for (let i = 0; i < strich.punkte.length; i += 2) {
-    const jetzt = punkt(i)
-    if (abstand(von, bis, vorher, jetzt) <= reichweite) return true
-    vorher = jetzt
+  const punkte: Punkt[] = []
+  for (let i = 0; i < strich.punkte.length; i += 2) punkte.push({ x: strich.punkte[i]! / RASTER, y: strich.punkte[i + 1]! / RASTER * verhaeltnis })
+  if (punkte.length === 1) return zurStrecke(punkte[0]!, von, bis) <= reichweite ? [] : undefined
+
+  const reste: Strich[] = []
+  let getroffen = false
+  let laenge = 0
+  let rest = { punkte: [punkte[0]!], ab: 0 }
+  const schliesse = (ende: number) => {
+    if (ende - rest.ab < KRUEMEL) return
+    const neu: Strich = { ...strich, punkte: rest.punkte.flatMap((p) => [Math.round(p.x * RASTER), Math.round(p.y / verhaeltnis * RASTER)]) }
+    if (strich.art) neu.versatz = (strich.versatz ?? 0) + rest.ab
+    reste.push(neu)
   }
-  return false
+  for (let i = 1; i < punkte.length; i++) {
+    const [c, d] = [punkte[i - 1]!, punkte[i]!]
+    const stueck = Math.hypot(d.x - c.x, d.y - c.y)
+    const weg = bereich(c, d, von, bis, reichweite)
+    if (weg) {
+      getroffen = true
+      if (weg[0] > 0) rest.punkte.push(zwischen(c, d, weg[0]))
+      schliesse(laenge + weg[0] * stueck)
+      rest = { punkte: [zwischen(c, d, weg[1])], ab: laenge + weg[1] * stueck }
+    }
+    if (!weg || weg[1] < 1) rest.punkte.push(d)
+    laenge += stueck
+  }
+  if (!getroffen) return undefined
+  schliesse(laenge)
+  return reste
 }
 
-/** Kürzester Abstand zweier Strecken. */
-function abstand(a: Punkt, b: Punkt, c: Punkt, d: Punkt): number {
-  const seite = (p: Punkt, q: Punkt, r: Punkt) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x))
-  if (seite(a, b, c) * seite(a, b, d) < 0 && seite(c, d, a) * seite(c, d, b) < 0) return 0
-  return Math.min(zurStrecke(a, c, d), zurStrecke(b, c, d), zurStrecke(c, a, b), zurStrecke(d, a, b))
+const zwischen = (c: Punkt, d: Punkt, t: number): Punkt => ({ x: c.x + (d.x - c.x) * t, y: c.y + (d.y - c.y) * t })
+
+/** Von wo bis wo (0 bis 1) die Strecke c–d näher als `r` an a–b liegt. */
+function bereich(c: Punkt, d: Punkt, a: Punkt, b: Punkt, r: number): [number, number] | undefined {
+  // Das meiste liegt weit weg, das geht ohne genaue Rechnung.
+  if (Math.max(c.x, d.x) < Math.min(a.x, b.x) - r || Math.min(c.x, d.x) > Math.max(a.x, b.x) + r
+    || Math.max(c.y, d.y) < Math.min(a.y, b.y) - r || Math.min(c.y, d.y) > Math.max(a.y, b.y) + r) return undefined
+  const abstand = (t: number) => zurStrecke(zwischen(c, d, t), a, b)
+  // Entlang der Strecke fällt der Abstand erst und steigt dann. Deshalb lässt sich die nächste Stelle eingrenzen.
+  let [links, rechts] = [0, 1]
+  for (let i = 0; i < 40; i++) {
+    const [m, n] = [links + (rechts - links) / 3, rechts - (rechts - links) / 3]
+    if (abstand(m) <= abstand(n)) rechts = n
+    else links = m
+  }
+  const naechste = [0, 1, (links + rechts) / 2].reduce((x, y) => abstand(y) < abstand(x) ? y : x)
+  if (abstand(naechste) > r) return undefined
+  const grenze = (aussen: number) => {
+    if (abstand(aussen) <= r) return aussen
+    let [innen, fern] = [naechste, aussen]
+    for (let i = 0; i < 25; i++) {
+      const mitte = (innen + fern) / 2
+      if (abstand(mitte) <= r) innen = mitte
+      else fern = mitte
+    }
+    return innen
+  }
+  return [grenze(0), grenze(1)]
 }
 
 function zurStrecke(p: Punkt, a: Punkt, b: Punkt): number {
