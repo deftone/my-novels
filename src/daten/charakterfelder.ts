@@ -109,8 +109,8 @@ export const ABSCHNITTE: Abschnitt[] = [
       { art: 'frei', kennung: 'prioritaeten.anderes', name: 'Anderes' },
     ],
   },
-  // Hieß zuerst „Notizen“, die Kennung bleibt deshalb so.
-  { kennung: 'notizen', name: 'Vergangenheit', felder: [{ art: 'text', kennung: 'notizen.text', name: 'Vergangenheit', gross: true }] },
+  // Hieß zuerst „Notizen“, dann „Vergangenheit“, die Kennung bleibt deshalb so.
+  { kennung: 'notizen', name: 'Vergangenheit/Notizen', felder: [{ art: 'text', kennung: 'notizen.text', name: 'Vergangenheit/Notizen', gross: true }] },
 ]
 
 /** Fasst aufeinanderfolgende Felder derselben Art zusammen, damit sie als Block angeordnet werden können. */

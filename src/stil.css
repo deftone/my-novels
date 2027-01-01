@@ -297,4 +297,10 @@ main:has(.leiste) .fuss { bottom: calc(3.9rem + env(safe-area-inset-bottom)); pa
   .ansicht .abschnitt { display: inline-block; width: 100%; }
   .ansicht .abschnitt-notizen { display: block; column-span: all; }
 }
+/* Die längste Überschrift, sie ragt sonst aus dem schmalen Kasten. */
+@media (max-width: 480px) { .abschnitt-notizen h2 { font-size: min(1.65rem, 6.4vw); } }
+@media (min-width: 700px) and (max-width: 1150px) {
+  .bearbeiten .abschnitt-notizen h2 { padding-inline: .6rem; font-size: clamp(1.15rem, 2.6vw, 1.65rem); }
+  .bearbeiten .abschnitt-notizen .aufkleber .verzierung { display: none; }
+}
 .bildknoepfe .knopf { justify-content: center; text-align: center; }
